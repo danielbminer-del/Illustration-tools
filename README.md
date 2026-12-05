@@ -9,3 +9,7 @@ A collection of unfinished learning tools to aid in the pursuit of becoming a be
 - **[AR tracing prototype](ar-tracing/)** — iPhone web prototype that overlays the camera feed so images can be traced onto paper. Camera won't start yet despite permission being granted; goal is a native iPhone app with drawing-reference features. Documented here; source not yet in this repo.
 - **[Drawing prompt generator](drawing-prompt-generator/)** — prompts specifying techniques, subject-drawing pointers, and 1–6 fundamentals to reinforce, with an everyday/sci-fi/fantasy subject toggle. Documented here; source not yet in this repo.
 - **[Stroke Atlas](stroke-atlas/)** — calligraphy app compiling alphabet styles and showing how individual strokes are formed. Documented here; source not yet in this repo.
+
+## Found tools
+
+Other people's repositories that look useful: [FOUND-TOOLS.md](FOUND-TOOLS.md).
