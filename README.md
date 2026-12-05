@@ -17,3 +17,7 @@ Other people's repositories that look useful: [FOUND-TOOLS.md](FOUND-TOOLS.md).
 ## Agent skills
 
 External skills/protocols that could improve Muse's work: [AGENT-SKILLS.md](AGENT-SKILLS.md).
+
+## Useful agents
+
+Open-source agents of all kinds: [USEFUL-AGENTS.md](USEFUL-AGENTS.md).
