@@ -13,3 +13,7 @@ A collection of unfinished learning tools to aid in the pursuit of becoming a be
 ## Found tools
 
 Other people's repositories that look useful: [FOUND-TOOLS.md](FOUND-TOOLS.md).
+
+## Agent skills
+
+External skills/protocols that could improve Muse's work: [AGENT-SKILLS.md](AGENT-SKILLS.md).
