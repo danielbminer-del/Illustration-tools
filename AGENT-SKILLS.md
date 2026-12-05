@@ -57,3 +57,18 @@ Caution: outside skills are instruction files. Review before adapting; do not in
 - [miticojo/ha-skill](https://github.com/miticojo/ha-skill) — MIT. Home Assistant automations, dashboards, MCP/AI integration, custom components.
 - [bpauli/gccli](https://github.com/bpauli/gccli) — MIT. Garmin Connect CLI for activities, health, workouts, devices, with bundled agent skill.
 - [nanobrowser/nanobrowser](https://github.com/nanobrowser/nanobrowser) — Apache-2.0. Open-source AI web-automation agent using a real logged-in browser.
+
+## Meta capabilities: evaluation, memory, orchestration, reliability
+
+- [NousResearch/hermes-agent-self-evolution](https://github.com/NousResearch/hermes-agent-self-evolution) — no license stated. Evolutionary self-improvement for an agent using DSPy and GEPA to optimize skills, prompts, and code.
+- [volcengine/MineContext](https://github.com/volcengine/MineContext) — Apache-2.0. Proactive context-aware partner built on context engineering.
+- [rohitg00/pro-workflow](https://github.com/rohitg00/pro-workflow) — no license stated. Self-correcting memory from user corrections, context engineering, parallel worktrees, agent teams.
+- [agentscope-ai/OpenJudge](https://github.com/agentscope-ai/OpenJudge) — Apache-2.0. Unified framework for holistic evaluation and quality rewards.
+- [mlflow/mlflow](https://github.com/mlflow/mlflow) — Apache-2.0. Debug, evaluate, monitor, and optimize agents and LLM applications.
+- [future-agi/future-agi](https://github.com/future-agi/future-agi) — Apache-2.0. Tracing, evals, simulations, datasets, gateway, and guardrails for agent applications.
+- [Tencent/AI-Infra-Guard](https://github.com/Tencent/AI-Infra-Guard) — Apache-2.0. AI red-teaming platform with agent, skills, and MCP scanning plus jailbreak evaluation.
+- [openai/swarm](https://github.com/openai/swarm) — MIT. Lightweight multi-agent orchestration patterns: handoffs and routines.
+- [VRSEN/agency-swarm](https://github.com/VRSEN/agency-swarm) — MIT. Multi-agent orchestration framework.
+- [conductor-oss/conductor](https://github.com/conductor-oss/conductor) — Apache-2.0. Durable, resilient workflow execution for applications and AI agents.
+- [AMAP-ML/LongHorizon-Harness](https://github.com/AMAP-ML/LongHorizon-Harness) — MIT. Long-horizon computer-use harness preserving task state across extended runs.
+- [renzrollon/shippable-skills](https://github.com/renzrollon/shippable-skills) — MIT. Host-neutral agent skills, each linted, evaluated, security-scanned, and install-verified before release.
