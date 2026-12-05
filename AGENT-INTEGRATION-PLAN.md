@@ -2,6 +2,10 @@
 
 Goal: use outside agents alongside Muse without handing them credentials, private files, or unchecked authority.
 
+## Trial order
+
+Daniel chose 2026-12-05: Nanobrowser first, then Pipecat, then CowAgent. Refly stays a later candidate.
+
 ## First four candidates
 
 ### CowAgent
