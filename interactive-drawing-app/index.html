@@ -1,0 +1,2252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Interactive Drawing App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#0a0a0b; --panel:#151619; --panel2:#1d1e22; --ink:#f4f4f2; --ink2:#a3a5ab;
+        --line:#2b2d33; --accent:#2f7df6; --accent-ink:#fff; --teal:#53b7e8; --gold:#e8b23a;
+        --stage:#0e0e10; --stage-line:#1e1f23; --chip:#202127; --shadow:0 14px 34px rgba(0,0,0,.55);
+        color-scheme: dark;
+      }
+      html,body{ margin:0; padding:0; }
+      body{ background:var(--bg); color:var(--ink); font-family:"Manrope",system-ui,sans-serif; font-size:15px; line-height:1.45; }
+      .wrap{ max-width:1440px; margin:0 auto; padding:14px clamp(10px,2.5vw,28px) 40px; }
+      header.top{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 22px; padding:6px 2px 14px; }
+      header.top h1{ font-family:"Manrope",system-ui,sans-serif; font-weight:800; font-size:clamp(26px,3.4vw,38px); margin:0; letter-spacing:-.02em; }
+      header.top p{ margin:0; color:var(--ink2); max-width:56ch; font-size:14px; }
+      nav.tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:0 0 14px; }
+      nav.tabs button{
+        font:inherit; font-weight:700; padding:9px 18px; border-radius:999px; border:1.5px solid var(--line);
+        background:var(--panel); color:var(--ink); cursor:pointer; min-height:44px;
+      }
+      nav.tabs button[aria-selected="true"]{ background:var(--accent); color:#fff; border-color:var(--accent); }
+      nav.tabs button .n{ color:var(--teal); margin-right:7px; font-weight:800; }
+      nav.tabs button[aria-selected="true"] .n{ color:#bcd8ff; }
+      .studio{ display:grid; grid-template-columns:minmax(0,1fr) 348px; gap:16px; align-items:start; }
+      @media (max-width: 920px){ .studio{ grid-template-columns:1fr; } }
+      .stage-card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
+      .stage-head{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px solid var(--line); }
+      .stage-head h2{ font-family:"Manrope",sans-serif; font-size:19px; margin:0; font-weight:800; letter-spacing:-.01em; }
+      .stage-head .hint{ color:var(--ink2); font-size:12.5px; }
+      .stage-body{ position:relative; background:var(--stage); background-image:radial-gradient(130% 100% at 50% 28%, rgba(255,255,255,.06), rgba(0,0,0,.30) 80%),linear-gradient(var(--stage-line) 1px,transparent 1px),linear-gradient(90deg,var(--stage-line) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px); background-size:auto,28px 28px,28px 28px,140px 140px,140px 140px; }
+      .stage-body svg{ display:block; width:100%; height:auto; touch-action:none; shape-rendering:geometricPrecision; text-rendering:optimizeLegibility; }
+      .stage-foot{ display:flex; flex-wrap:wrap; gap:8px; padding:10px 14px; border-top:1px solid var(--line); align-items:center; }
+      .panel{ background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:14px 16px 18px; max-height:calc(100vh - 40px); overflow:auto; position:sticky; top:14px; }
+      @media (max-width: 920px){ .panel{ position:static; max-height:none; } }
+      .panel h3{ font-family:"Manrope",sans-serif; font-size:16px; margin:18px 0 8px; font-weight:800; }
+      .panel h3:first-child{ margin-top:2px; }
+      .panel h3 .sub{ display:block; font-family:"Manrope",sans-serif; font-size:11.5px; color:var(--ink2); font-weight:600; margin-top:1px; }
+      .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+      .chips button{
+        font:inherit; font-size:13px; font-weight:600; padding:7px 12px; border-radius:8px; cursor:pointer;
+        border:1.5px solid var(--line); background:var(--chip); color:var(--ink); min-height:38px;
+      }
+      .chips button.on{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+      .chips.teal button.on{ background:var(--teal); border-color:var(--teal); color:#fff; }
+      .seg{ display:flex; border:1.5px solid var(--line); border-radius:9px; overflow:hidden; }
+      .seg button{ flex:1; font:inherit; font-size:13px; font-weight:700; padding:8px 4px; background:var(--panel2); color:var(--ink2); border:0; cursor:pointer; min-height:40px; }
+      .seg button.on{ background:var(--accent); color:#fff; }
+      .srow{ display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center; padding:5px 0; }
+      .srow label{ font-size:13px; font-weight:600; }
+      .srow output{ font-size:12px; color:var(--ink2); font-variant-numeric:tabular-nums; min-width:44px; text-align:right; }
+      .srow input[type="range"]{ grid-column:1 / -1; width:100%; accent-color:var(--accent); height:28px; margin:0; cursor:pointer; }
+      .srow input[type="color"]{ grid-column:1 / -1; width:100%; height:36px; border:1px solid var(--line); border-radius:8px; background:var(--panel2); padding:2px; cursor:pointer; }
+      select{ font:inherit; font-size:13.5px; font-weight:600; width:100%; padding:8px 10px; border-radius:8px; border:1.5px solid var(--line); background:var(--panel2); color:var(--ink); min-height:40px; }
+      .frow{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; }
+      .frow label{ font-size:13.5px; font-weight:600; }
+      .switch{ position:relative; width:52px; height:30px; flex:none; }
+      .switch input{ position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; }
+      .switch i{ position:absolute; inset:0; background:var(--chip); border:1.5px solid var(--line); border-radius:999px; pointer-events:none; transition:background .15s; }
+      .switch i::after{ content:""; position:absolute; top:3px; left:3px; width:21px; height:21px; border-radius:50%; background:var(--panel); border:1.5px solid var(--line); transition:left .15s; }
+      .switch input:checked + i{ background:var(--teal); border-color:var(--teal); }
+      .switch input:checked + i::after{ left:24px; }
+      .swatches{ display:flex; gap:7px; flex-wrap:wrap; }
+      .swatches button{ width:38px; height:38px; border-radius:50%; border:2px solid var(--line); cursor:pointer; padding:0; }
+      .swatches button.on{ border-color:var(--accent); box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent); }
+      .btn{ font:inherit; font-weight:700; font-size:13.5px; padding:9px 16px; border-radius:9px; border:1.5px solid var(--line); background:var(--panel2); color:var(--ink); cursor:pointer; min-height:42px; }
+      .btn.primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+      .btn:active{ transform:translateY(1px); }
+      .btnrow{ display:flex; flex-wrap:wrap; gap:8px; }
+      .note{ font-size:12.5px; color:var(--ink2); }
+      .divider{ border:0; border-top:1px solid var(--line); margin:14px 0 2px; }
+      [hidden]{ display:none !important; }
+      #sketchCanvas{ position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+      .joint{ cursor:grab; touch-action:none; }
+      .vp-handle{ cursor:grab; touch-action:none; }
+      .feat{ cursor:grab; touch-action:none; }
+      .hitarea{ fill:transparent; pointer-events:all; cursor:grab; touch-action:none; }
+      svg.dragging, svg.dragging *{ cursor:grabbing !important; }
+      svg.dragging{ user-select:none; -webkit-user-select:none; }
+      footer{ margin-top:26px; color:var(--ink2); font-size:12.5px; text-align:center; }
+      @media print{
+        nav.tabs, .panel, .stage-foot, header.top p, footer{ display:none !important; }
+        .studio{ grid-template-columns:1fr; }
+        body{ background:#fff; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div>
+          <h1>The Drawing Studio</h1>
+          <p>Five connected benches for drawing: pose a gesture mannequin joint by joint, build perspective frameworks from draggable vanishing points, forge facial expressions feature by feature, and build comic heads the classic balloon way from the Famous Artists Cartoon Course — then go deep on the technique behind them in the Technique &amp; Style lessons. Everything is adjustable — drag directly on the canvas or use the parameter bars.</p>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Studios">
+        <button role="tab" id="tab-gesture" aria-selected="true" data-tab="gesture"><span class="n">I.</span>Gesture Generator</button>
+        <button role="tab" id="tab-perspective" aria-selected="false" data-tab="perspective"><span class="n">II.</span>Perspective Templates</button>
+        <button role="tab" id="tab-face" aria-selected="false" data-tab="face"><span class="n">III.</span>Expression Forge</button>
+        <button role="tab" id="tab-comic" aria-selected="false" data-tab="comic"><span class="n">IV.</span>Comic Head Lab</button>
+        <button role="tab" id="tab-technique" aria-selected="false" data-tab="technique"><span class="n">V.</span>Technique &amp; Style</button>
+      </nav>
+
+      <!-- ============ GESTURE STUDIO ============ -->
+      <section id="studio-gesture" class="studio" role="tabpanel" aria-labelledby="tab-gesture">
+        <div class="stage-card">
+          <div class="stage-head">
+            <h2>Gesture Generator</h2>
+            <span class="hint">Drag any joint to stretch the pose · the lines follow</span>
+          </div>
+          <div class="stage-body" id="gestureStage">
+            <svg id="gestureSvg" viewBox="0 0 600 640" role="img" aria-label="Poseable figure"></svg>
+            <canvas id="sketchCanvas" hidden></canvas>
+          </div>
+          <div class="stage-foot">
+            <div class="btnrow">
+              <button class="btn" id="gRandom">Random pose</button>
+              <button class="btn" id="gFlip">Mirror figure</button>
+              <button class="btn" id="gResetPose">Reset pose</button>
+              <button class="btn" id="gDownload">Download PNG</button>
+            </div>
+          </div>
+        </div>
+        <aside class="panel" id="gesturePanel">
+          <h3>Form <span class="sub">Base body the pose is built on</span></h3>
+          <div class="seg" id="gFormSeg">
+            <button data-form="female" class="on">Female form</button>
+            <button data-form="male">Male form</button>
+          </div>
+          <div style="height:10px"></div>
+          <div class="seg" id="gModeSeg">
+            <button data-mode="silhouette" class="on">Silhouette</button>
+            <button data-mode="mannequin">Mannequin</button>
+          </div>
+
+          <h3>Body types <span class="sub">Fully assembled starting builds</span></h3>
+          <div class="chips" id="gBodyTypes"></div>
+
+          <h3>Prebuilt poses <span class="sub">Dynamic gestures, ready to tweak</span></h3>
+          <div class="chips" id="gPoses"></div>
+
+          <h3>Proportions <span class="sub">Every characteristic, head to toe</span></h3>
+          <div id="gPropSliders"></div>
+
+          <h3>Skin tone</h3>
+          <div class="swatches" id="gSkin"></div>
+
+          <hr class="divider" />
+          <h3>Hair</h3>
+          <div class="frow"><label for="gHairStyle">Style</label></div>
+          <select id="gHairStyle">
+            <option value="none">Bald / none</option>
+            <option value="short">Short crop</option>
+            <option value="long" selected>Long</option>
+            <option value="ponytail">Ponytail</option>
+            <option value="bun">Top bun</option>
+            <option value="mohawk">Mohawk</option>
+            <option value="curly">Full curls</option>
+            <option value="bob">Bob</option>
+          </select>
+          <div class="frow"><label for="gHairTexture">Texture</label></div>
+          <select id="gHairTexture">
+            <option value="straight">Straight</option>
+            <option value="wavy" selected>Wavy</option>
+            <option value="curly">Curly</option>
+            <option value="coily">Coily</option>
+          </select>
+          <div id="gHairColorRow"></div>
+
+          <hr class="divider" />
+          <h3>Clothing &amp; accessories</h3>
+          <div class="frow"><label for="gTop">Top</label></div>
+          <select id="gTop">
+            <option value="none">None</option>
+            <option value="tank">Tank top</option>
+            <option value="tee" selected>T-shirt</option>
+            <option value="jacket">Jacket</option>
+            <option value="dress">Dress</option>
+          </select>
+          <div id="gTopColorRow"></div>
+          <div class="frow"><label for="gBottom">Bottom</label></div>
+          <select id="gBottom">
+            <option value="none">None</option>
+            <option value="shorts">Shorts</option>
+            <option value="pants" selected>Pants</option>
+            <option value="skirt">Skirt</option>
+          </select>
+          <div id="gBottomColorRow"></div>
+          <div class="frow"><label for="gHat">Headwear</label></div>
+          <select id="gHat">
+            <option value="none">None</option>
+            <option value="cap">Cap</option>
+            <option value="brim">Wide-brim hat</option>
+            <option value="beanie">Beanie</option>
+          </select>
+          <div class="frow"><label for="gGlasses">Glasses</label><span class="switch"><input type="checkbox" id="gGlasses" /><i></i></span></div>
+          <div class="frow"><label for="gScarf">Scarf</label><span class="switch"><input type="checkbox" id="gScarf" /><i></i></span></div>
+          <div class="frow"><label for="gShoes">Shoes</label><span class="switch"><input type="checkbox" id="gShoes" checked /><i></i></span></div>
+          <div class="frow"><label for="gBag">Shoulder bag</label><span class="switch"><input type="checkbox" id="gBag" /><i></i></span></div>
+
+          <hr class="divider" />
+          <h3>Overlays</h3>
+          <div class="frow"><label for="gGestureLines">Gesture / action lines</label><span class="switch"><input type="checkbox" id="gGestureLines" checked /><i></i></span></div>
+          <div class="frow"><label for="gShowJoints">Joint handles</label><span class="switch"><input type="checkbox" id="gShowJoints" checked /><i></i></span></div>
+          <div class="frow"><label for="gSketch">Sketch layer (draw over)</label><span class="switch"><input type="checkbox" id="gSketch" /><i></i></span></div>
+          <div id="gSketchTools" hidden>
+            <div id="gBrushSliders"></div>
+            <div class="btnrow"><button class="btn" id="gClearSketch">Clear sketch</button></div>
+          </div>
+
+          <hr class="divider" />
+          <h3>Lighting simulator <span class="sub">Direction, angle, contrast &amp; brightness</span></h3>
+          <div id="gLightSliders"></div>
+        </aside>
+      </section>
+
+      <!-- ============ PERSPECTIVE STUDIO ============ -->
+      <section id="studio-perspective" class="studio" role="tabpanel" aria-labelledby="tab-perspective" hidden>
+        <div class="stage-card">
+          <div class="stage-head">
+            <h2>Perspective Template Creator</h2>
+            <span class="hint">Drag the vanishing points and horizon line directly</span>
+          </div>
+          <div class="stage-body">
+            <svg id="perspSvg" viewBox="0 0 800 600" role="img" aria-label="Perspective grid"></svg>
+          </div>
+          <div class="stage-foot">
+            <div class="btnrow">
+              <button class="btn primary" id="pSvg">Download SVG</button>
+              <button class="btn" id="pPng">Download PNG</button>
+              <button class="btn" id="pPrint">Export PDF</button>
+            </div>
+            <span class="note">Exports the framework exactly as drawn — SVG for scaling, PNG for sketching over, PDF for printing.</span>
+          </div>
+        </div>
+        <aside class="panel">
+          <h3>Templates <span class="sub">14 plug-and-play frameworks</span></h3>
+          <div class="chips" id="pTemplates"></div>
+
+          <h3>Construction mode</h3>
+          <div class="seg" id="pModeSeg">
+            <button data-mode="1pt">1-point</button>
+            <button data-mode="2pt" class="on">2-point</button>
+            <button data-mode="3pt">3-point</button>
+            <button data-mode="fisheye">Fisheye</button>
+          </div>
+
+          <h3>Guide parameters</h3>
+          <div id="pSliders"></div>
+
+          <h3>Guide colour</h3>
+          <div id="pColorRow"></div>
+          <div class="frow"><label for="pShowBox">Reference cube</label><span class="switch"><input type="checkbox" id="pShowBox" checked /><i></i></span></div>
+          <div class="frow"><label for="pShowHorizon">Horizon line</label><span class="switch"><input type="checkbox" id="pShowHorizon" checked /><i></i></span></div>
+          <p class="note">Vanishing points can be dragged off the edges of the sheet for wide, natural perspective — the guides still converge correctly.</p>
+        </aside>
+      </section>
+
+      <!-- ============ FACE STUDIO ============ -->
+      <section id="studio-face" class="studio" role="tabpanel" aria-labelledby="tab-face" hidden>
+        <div class="stage-card">
+          <div class="stage-head">
+            <h2>Facial Expression Forge</h2>
+            <span class="hint">Drag the eyes, brows, ears or mouth on the face to reposition them</span>
+          </div>
+          <div class="stage-body">
+            <svg id="faceSvg" viewBox="0 0 400 470" role="img" aria-label="Adjustable face"></svg>
+          </div>
+          <div class="stage-foot">
+            <div class="btnrow">
+              <button class="btn" id="fRandom">Surprise me</button>
+              <button class="btn" id="fReset">Reset face</button>
+              <button class="btn primary" id="fDownload">Download PNG</button>
+            </div>
+          </div>
+        </div>
+        <aside class="panel">
+          <h3>Expressions <span class="sub">Presets from subtle to dramatic</span></h3>
+          <div class="chips" id="fExpressions"></div>
+
+          <h3>Face structure</h3>
+          <div id="fStructSliders"></div>
+
+          <h3>Eyes &amp; brows</h3>
+          <div id="fEyeSliders"></div>
+
+          <h3>Nose, mouth &amp; ears</h3>
+          <div id="fMouthSliders"></div>
+          <div class="frow"><label for="fTeeth">Show teeth</label><span class="switch"><input type="checkbox" id="fTeeth" /><i></i></span></div>
+          <div class="frow"><label for="fTongue">Show tongue</label><span class="switch"><input type="checkbox" id="fTongue" /><i></i></span></div>
+
+          <h3>Skin &amp; marks</h3>
+          <div class="swatches" id="fSkin"></div>
+          <div id="fMarkSliders"></div>
+          <div class="frow"><label for="fBeauty">Beauty mark</label><span class="switch"><input type="checkbox" id="fBeauty" /><i></i></span></div>
+
+          <h3>Hair &amp; facial hair</h3>
+          <div class="frow"><label for="fHairStyle">Hair style</label></div>
+          <select id="fHairStyle">
+            <option value="none">Bald / none</option>
+            <option value="swept" selected>Swept fringe</option>
+            <option value="bob">Bob</option>
+            <option value="long">Long</option>
+            <option value="curly">Curly mop</option>
+            <option value="bun">Bun</option>
+            <option value="mohawk">Mohawk</option>
+          </select>
+          <div id="fHairColorRow"></div>
+          <div class="frow"><label for="fBeard">Facial hair</label></div>
+          <select id="fBeard">
+            <option value="none" selected>None</option>
+            <option value="stubble">Stubble</option>
+            <option value="mustache">Moustache</option>
+            <option value="goatee">Goatee</option>
+            <option value="full">Full beard</option>
+          </select>
+        </aside>
+      </section>
+
+      <!-- ============ COMIC HEAD LAB ============ -->
+      <section id="studio-comic" role="tabpanel" aria-labelledby="tab-comic" hidden>
+        <style>
+          #studio-comic .clessons{ display:grid; grid-template-columns:repeat(2,1fr); gap:16px; margin-top:16px; align-items:start; }
+          @media (max-width: 1020px){ #studio-comic .clessons{ grid-template-columns:1fr; } }
+          #studio-comic .ccard{ background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:16px 18px 18px; }
+          #studio-comic .ccard h2{ font-family:"Manrope",sans-serif; font-size:20px; margin:0 0 4px; font-weight:800; letter-spacing:-.01em; }
+          #studio-comic .ccard h2 .n{ color:var(--accent); font-style:italic; margin-right:6px; }
+          #studio-comic .ccard h3{ font-size:13px; text-transform:uppercase; letter-spacing:.07em; color:var(--teal); margin:16px 0 6px; }
+          #studio-comic .ccard p{ margin:6px 0; font-size:14px; }
+          #studio-comic .ccard ul, #studio-comic .ccard ol{ margin:6px 0 6px 18px; padding:0; font-size:14px; }
+          #studio-comic .ccard li{ margin:5px 0; }
+          #studio-comic .ccard table{ border-collapse:collapse; width:100%; font-size:12.8px; margin:8px 0; }
+          #studio-comic .ccard th, #studio-comic .ccard td{ text-align:left; padding:6px 7px; border-bottom:1px solid var(--line); vertical-align:top; }
+          #studio-comic .ccard th{ color:var(--ink2); font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; }
+          #studio-comic .ccard td button{ font:inherit; font-size:12px; font-weight:700; padding:5px 10px; border-radius:7px; border:1.5px solid var(--line); background:var(--chip); color:var(--ink); cursor:pointer; min-height:34px; white-space:nowrap; }
+          #studio-comic .assign{ margin-top:16px; background:#26200c; border:1px solid #7a6414; border-radius:14px; box-shadow:var(--shadow); padding:16px 18px 18px; }
+          #studio-comic .assign h2{ font-family:"Manrope",sans-serif; font-size:20px; margin:0 0 4px; font-weight:800; letter-spacing:-.01em; color:var(--gold); }
+          #studio-comic .assign p, #studio-comic .assign li{ font-size:14px; }
+          #studio-comic .assign ol, #studio-comic .assign ul{ margin:6px 0 6px 18px; padding:0; }
+          #studio-comic .assign li{ margin:5px 0; }
+          #studio-comic .assign h3{ font-size:13px; text-transform:uppercase; letter-spacing:.07em; color:var(--gold); margin:16px 0 6px; }
+        </style>
+
+        <div class="studio">
+          <div class="stage-card">
+            <div class="stage-head">
+              <h2>Comic Head Lab</h2>
+              <span class="hint">Famous Artists Cartoon Course, Lesson 1 — think of the head as a balloon, not a flat circle</span>
+            </div>
+            <div class="stage-body">
+              <svg id="comicSvg" viewBox="0 0 400 470" role="img" aria-label="Cartoon head built on the balloon method"></svg>
+            </div>
+            <div class="stage-foot">
+              <div class="btnrow">
+                <button class="btn" id="cRandom">Random character</button>
+                <button class="btn" id="cReset">Reset head</button>
+                <button class="btn primary" id="cDownload">Download PNG</button>
+              </div>
+            </div>
+          </div>
+          <aside class="panel">
+            <h3>Character <span class="sub">Same balloon — girls' heads soften the jaw, shrink the nose and mouth, and add lashes</span></h3>
+            <div class="seg" id="cCharSeg">
+              <button data-char="man" class="on">Man</button>
+              <button data-char="girl">Girl</button>
+            </div>
+
+            <h3>Balloon shape <span class="sub">Squeeze the balloon first — the character follows</span></h3>
+            <div class="chips" id="cShapes"></div>
+
+            <h3>Turn the head <span class="sub">The guide lines wrap around the balloon, so the features ride them</span></h3>
+            <div class="chips" id="cViews"></div>
+            <div id="cViewSliders"></div>
+
+            <h3>Eye line &amp; features <span class="sub">Slide the eye line down for a baby-faced innocent, up for a long-faced thinker</span></h3>
+            <div id="cFeatSliders"></div>
+
+            <h3>Expressions <span class="sub">The nine from the lesson — each also sets the head gesture that goes with it</span></h3>
+            <div class="chips" id="cExprs"></div>
+
+            <h3>Hair &amp; hats <span class="sub">Draw the head first — hair and hats follow the skull's curve</span></h3>
+            <div class="frow"><label for="cHairStyle">Hair</label></div>
+            <select id="cHairStyle">
+              <option value="none">Bald / none</option>
+              <option value="swoop" selected>Swoop fringe</option>
+              <option value="spiky">Spiky</option>
+              <option value="curly">Curly mop</option>
+              <option value="bun">Top bun</option>
+              <option value="bob">Bob</option>
+              <option value="long">Long</option>
+            </select>
+            <div id="cHairColorRow"></div>
+            <div class="frow"><label for="cHat">Hat</label></div>
+            <select id="cHat">
+              <option value="none" selected>None</option>
+              <option value="cap">Cap</option>
+              <option value="bowler">Bowler</option>
+              <option value="top">Top hat</option>
+            </select>
+
+            <h3>Skin tone</h3>
+            <div class="swatches" id="cSkin"></div>
+
+            <hr class="divider" />
+            <h3>Construction</h3>
+            <div class="frow"><label for="cGuides">Guide lines (center + eye line)</label><span class="switch"><input type="checkbox" id="cGuides" checked /><i></i></span></div>
+            <p class="note">The course says to leave the guide lines in while you learn — they are the map every feature is placed on.</p>
+          </aside>
+        </div>
+
+        <div class="clessons">
+          <article class="ccard">
+            <h2><span class="n">1.</span>The Balloon Method</h2>
+            <p>The whole lesson in one idea: <strong>a head is a sphere, not a circle.</strong> Draw it flat and it can only ever face forward; draw it as a balloon and it can turn, nod and tilt in space — because the construction lines wrap around it like lines of latitude and longitude.</p>
+            <h3>The method, step by step</h3>
+            <ol>
+              <li><strong>Swing the balloon.</strong> One light, freehand oval. No compass, no heavy penciling — a balloon you can still reshape.</li>
+              <li><strong>Wrap the lines.</strong> A center line running over the top and down the face, and an eye line circling the balloon. Both curve — they are going around a ball, never straight across it. Watch them bow in the Lab as you nod the head.</li>
+              <li><strong>Place the features on the lines.</strong> Eyes sit on the eye line. The nose hangs on the center line below it. The mouth sits below the nose, and the ears land between eye-line level and nose level.</li>
+              <li><strong>Turn it before you finish it.</strong> Rotate the balloon and the lines carry the features with them — sliding toward the turn and compressing on the far side. The Lab's Turn slider does exactly this.</li>
+              <li><strong>Keep it simple.</strong> Few lines, lightly drawn. If a comic head needs thirty lines, it isn't a comic head yet.</li>
+            </ol>
+          </article>
+
+          <article class="ccard">
+            <h2><span class="n">2.</span>Turn It, Nod It, Tilt It</h2>
+            <p>Three separate movements, three separate jobs. Mixing them up is why beginners' heads look like they're sliding off the neck.</p>
+            <ul>
+              <li><strong>Turn (yaw)</strong> — front, three-quarter, side. The center line swings toward the turn; the far eye narrows and crowds toward it. Three-quarter is the cartoonist's home view: it shows the face <em>and</em> the roundness.</li>
+              <li><strong>Nod (pitch)</strong> — looking up or down. The eye line bows harder as the head nods: down-curved when the head drops (you see over the top of the balloon), up-curved when it lifts (you see under the chin).</li>
+              <li><strong>Tilt (roll)</strong> — cocking the head sideways. Pure attitude: curiosity, sympathy, doubt. The whole balloon rolls; the features keep their places on it.</li>
+            </ul>
+            <div class="btnrow" style="margin-top:10px">
+              <button class="btn" data-cview="Three-quarter">Load: three-quarter</button>
+              <button class="btn" data-cview="Side">Load: side view</button>
+              <button class="btn" data-cview="Looking down">Load: looking down</button>
+              <button class="btn" data-cview="Looking up">Load: looking up</button>
+            </div>
+          </article>
+
+          <article class="ccard">
+            <h2><span class="n">3.</span>Shape &amp; Eye Line Make the Character</h2>
+            <p>Before a single feature is drawn, two decisions have already cast the character.</p>
+            <ul>
+              <li><strong>The balloon's shape.</strong> Stretch it long and lean, squash it square-jawed, bend it into a lima bean, or pinch the top into a toy top with all the weight in the jaw. Same features, six different people — try the shape chips above.</li>
+              <li><strong>The eye line's height.</strong> Features clustered low on a big dome read as a baby or an innocent. The same features riding high leave a long chin below them and read as an adult — a thinker, a schemer. It is the cheapest age dial in cartooning.</li>
+              <li><strong>Girls' heads</strong> use the identical balloon. Soften the jaw, keep the nose and mouth small, add lashes, and let the hair be a bigger mass than the face it frames.</li>
+              <li><strong>Hair and hats sit on the balloon.</strong> Never draw them first. The skull's curve decides where a hat brim lands and how hair wraps — draw the head, then dress it.</li>
+              <li><strong>Cartoon from real people.</strong> The course's last rule: study a real face, eliminate the detail, and exaggerate the one or two outstanding traits — the long chin, the close-set eyes. Caricature is editing, not inventing.</li>
+            </ul>
+          </article>
+
+          <article class="ccard">
+            <h2><span class="n">4.</span>Nine Expressions — and the Gesture That Sells Them</h2>
+            <p>An expression is brows, eyes and mouth agreeing — plus a head gesture. A sad mouth on an upright, level head reads as nothing; drop the whole head and it reads as grief. Loading an expression in the Lab sets the gesture too.</p>
+            <table>
+              <thead><tr><th>Expression</th><th>Brows</th><th>Mouth</th><th>Head gesture</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>Pleased</td><td>relaxed, a touch raised</td><td>gentle smile</td><td>slight bow, soft tilt</td><td><button data-cexpr="Pleased">Load</button></td></tr>
+                <tr><td>Amused</td><td>one brow up</td><td>easy grin</td><td>cocked to one side</td><td><button data-cexpr="Amused">Load</button></td></tr>
+                <tr><td>Hilarious</td><td>raised, eyes shut happy</td><td>wide open laugh</td><td>thrown back</td><td><button data-cexpr="Hilarious">Load</button></td></tr>
+                <tr><td>Sad</td><td>inner ends raised</td><td>small frown</td><td>droops down</td><td><button data-cexpr="Sad">Load</button></td></tr>
+                <tr><td>Surprised</td><td>high arches</td><td>round O</td><td>pulls back</td><td><button data-cexpr="Surprised">Load</button></td></tr>
+                <tr><td>Frightened</td><td>raised and pinched</td><td>stretched wide</td><td>back and cocked</td><td><button data-cexpr="Frightened">Load</button></td></tr>
+                <tr><td>Displeased</td><td>lowered a notch</td><td>flat, corners down</td><td>tipped aside</td><td><button data-cexpr="Displeased">Load</button></td></tr>
+                <tr><td>Grim</td><td>angled down</td><td>teeth clenched</td><td>juts down</td><td><button data-cexpr="Grim">Load</button></td></tr>
+                <tr><td>Angry</td><td>hard down and in</td><td>tight frown</td><td>thrust forward, down</td><td><button data-cexpr="Angry">Load</button></td></tr>
+              </tbody>
+            </table>
+          </article>
+        </div>
+
+        <div class="assign">
+          <h2>The Yellow Sheet — Lesson 1 Assignments</h2>
+          <p>From the Famous Artists Cartoon Course assignment sheet. Work them in the Lab first — set the view, shape and expression — then draw them freehand on paper, about 2 inches high each.</p>
+          <ol>
+            <li><strong>Four heads, guide lines left in:</strong>
+              <ul>
+                <li>Front view</li>
+                <li>Side view of a pretty girl</li>
+                <li>Three-quarter view of a woman looking down</li>
+                <li>Three-quarter view of a man looking up</li>
+              </ul>
+            </li>
+            <li><strong>Two more heads</strong> of any age or shape you choose, built on the balloon-shape principles: pick the balloon first — lima bean, toy top, long and lean — then place the features on its lines.</li>
+          </ol>
+          <h3>Working rules from the lesson</h3>
+          <ul>
+            <li>Swing the balloon freehand — no compass, no rulers, no heavy penciling.</li>
+            <li>Guide lines always wrap around the balloon; a straight eye line is a flat head.</li>
+            <li>Leave the guide lines in while you learn — they are how the instructor checks your construction.</li>
+            <li>Keep it simple: few lines, and exaggerate the outstanding trait rather than adding detail.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============ TECHNIQUE & STYLE DEEP-DIVE ============ -->
+      <section id="studio-technique" role="tabpanel" aria-labelledby="tab-technique" hidden>
+        <style>
+          #studio-technique .intro{ max-width:72ch; color:var(--ink2); margin:2px 0 16px; }
+          #studio-technique .intro strong{ color:var(--ink); }
+          .lesson-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; align-items:start; }
+          @media (max-width: 1020px){ .lesson-grid{ grid-template-columns:1fr; } }
+          .lcard{ background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:16px 18px 18px; }
+          .lcard h2{ font-family:"Manrope",sans-serif; font-size:20px; margin:0 0 4px; font-weight:800; letter-spacing:-.01em; }
+          .lcard h2 .n{ color:var(--accent); font-style:italic; margin-right:6px; }
+          .lcard h3{ font-size:13px; text-transform:uppercase; letter-spacing:.07em; color:var(--teal); margin:16px 0 6px; }
+          .lcard p{ margin:6px 0; font-size:14px; }
+          .lcard ul, .lcard ol{ margin:6px 0 6px 18px; padding:0; font-size:14px; }
+          .lcard li{ margin:5px 0; }
+          .lcard li strong{ font-weight:700; }
+          .lcard details{ border-top:1px solid var(--line); padding:8px 0 2px; margin-top:8px; }
+          .lcard summary{ font-weight:700; font-size:14px; cursor:pointer; padding:6px 0; min-height:36px; }
+          .lcard .try{ margin-top:12px; display:flex; flex-wrap:wrap; gap:7px; }
+          .lcard table{ border-collapse:collapse; width:100%; font-size:12.8px; margin:8px 0; }
+          .lcard th, .lcard td{ text-align:left; padding:6px 7px; border-bottom:1px solid var(--line); vertical-align:top; }
+          .lcard th{ color:var(--ink2); font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; }
+          .lcard td button{ font:inherit; font-size:12px; font-weight:700; padding:5px 10px; border-radius:7px; border:1.5px solid var(--line); background:var(--chip); color:var(--ink); cursor:pointer; min-height:34px; white-space:nowrap; }
+          .drill{ margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:16px 18px 18px; }
+          .drill h2{ font-family:"Manrope",sans-serif; font-size:20px; margin:0 0 4px; font-weight:800; letter-spacing:-.01em; }
+          .drill h2 .n{ color:var(--accent); font-style:italic; margin-right:6px; }
+          .drill .row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:10px; }
+          .drill select{ width:auto; }
+          .drill .status{ font-weight:700; font-variant-numeric:tabular-nums; }
+          .style-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:16px; margin-top:16px; }
+          @media (max-width: 1020px){ .style-grid{ grid-template-columns:1fr; } }
+        </style>
+
+        <p class="intro">The tools in this app are only half the craft. This section is the other half: <strong>the foundational technique behind each studio</strong> — why a gesture reads as alive, why a room feels deep, why one brow position reads as anger and another as grief. Work through a lesson, then jump straight into the matching studio with the buttons inside each card and practise it on a real figure.</p>
+
+        <div class="lesson-grid">
+          <!-- ===== Gesture foundations ===== -->
+          <article class="lcard">
+            <h2><span class="n">I.</span>Gesture &amp; Figure Foundations</h2>
+            <p>Gesture drawing is the capture of <em>movement and weight</em>, not anatomy. A good gesture can be wrong in every measurement and still feel alive; a measured drawing with no gesture feels like a mannequin catalogue. Always draw the action first, the structure second, the detail last.</p>
+            <h3>Core principles</h3>
+            <ul>
+              <li><strong>Line of action.</strong> One sweeping curve — head through spine to the supporting foot — that summarises the whole pose. If you can’t draw it in one stroke, the pose has no clear action. Turn on <em>Gesture / action lines</em> in the Gesture Generator to see it.</li>
+              <li><strong>Contrapposto.</strong> When weight rests on one leg, the hips tilt one way and the shoulders tilt the opposite way. Those two opposing tilts (the dashed lines in the overlay) are what make a standing figure human instead of symmetrical.</li>
+              <li><strong>Weight &amp; balance.</strong> The body’s centre of mass hangs over the supporting foot (or between both feet). Drop a vertical from the pit of the neck: if it lands outside the base of support, the figure is falling — sometimes that’s exactly what you want in a dynamic pose.</li>
+              <li><strong>Rhythm over symmetry.</strong> Limbs almost never mirror each other. One arm reaches while the other counterbalances; one knee locks, the other bends. Asymmetry is energy.</li>
+              <li><strong>Silhouette test.</strong> Fill the pose black. If you can’t read the action from the silhouette alone, no amount of interior detail will save it. Switch the figure to <em>Silhouette</em> mode and check.</li>
+              <li><strong>Foreshortening.</strong> Body parts pointing at the viewer compress: a thigh aimed at you may draw as a short wedge, not a long limb. Exaggerate the overlap, shrink the length, enlarge the near end.</li>
+            </ul>
+            <details>
+              <summary>The 30-second gesture method</summary>
+              <ol>
+                <li><strong>Seconds 0–5:</strong> one line of action, full height of the page. Commit — no erasing.</li>
+                <li><strong>5–15:</strong> head as a simple egg, ribcage and pelvis as two tilted boxes or ovals, connected by the spine curve.</li>
+                <li><strong>15–25:</strong> limbs as single tapered strokes, shoulder to fingertip, hip to toe. Joints are just bends in the line.</li>
+                <li><strong>25–30:</strong> one dark accent where the weight lands — the standing foot, the compressed hip. Stop. Start the next one.</li>
+              </ol>
+              <p>Short poses train your eye to find the action before the details seduce you. Use the timed drill at the bottom of this page.</p>
+            </details>
+            <details>
+              <summary>Common mistakes</summary>
+              <ul>
+                <li><strong>Drawing the outline first.</strong> Contour-chasing produces stiff, lumpy figures. Build inside-out: action, masses, then contour.</li>
+                <li><strong>Vertical, symmetrical standing poses.</strong> Shift the weight, tilt the pelvis, turn the head.</li>
+                <li><strong>Equal line weight everywhere.</strong> Press harder where forms overlap, compress, or carry weight; lighten on long, relaxed curves.</li>
+                <li><strong>Feet floating.</strong> Both feet must agree with the ground plane — check them against the horizon of your scene.</li>
+              </ul>
+            </details>
+            <div class="try">
+              <button class="btn" data-goto-pose="running">Practise: load a running pose</button>
+              <button class="btn" data-goto-pose="kicking">Practise: load a kicking pose</button>
+            </div>
+          </article>
+
+          <!-- ===== Perspective foundations ===== -->
+          <article class="lcard">
+            <h2><span class="n">II.</span>Perspective Foundations</h2>
+            <p>Linear perspective is a drawing <em>machine</em>: place a horizon, place vanishing points, and every straight edge in your scene has a predetermined destination. Learn the machine’s three moving parts and you can construct any space you can imagine.</p>
+            <h3>Core principles</h3>
+            <ul>
+              <li><strong>The horizon line is eye level.</strong> It is not “where the sky ends” — it is the height of the viewer’s eyes, and it cuts every standing figure at the same height wherever they stand in the scene. Raise it and you look down on the world; lower it and the world towers.</li>
+              <li><strong>Parallel lines share a vanishing point.</strong> Every set of parallel edges — a road’s sides, a building’s cornices, a table’s edges — converges to the same VP. Lines parallel to the picture plane (verticals in 2-point, the front face in 1-point) are the exceptions.</li>
+              <li><strong>One-point</strong> = you face a flat side: corridors, rooms, roads, railway tracks. <strong>Two-point</strong> = you face a corner: buildings, boxes, street scenes. <strong>Three-point</strong> adds a vertical VP for looking steeply up (worm’s-eye) or down (aerial).</li>
+              <li><strong>Keep VPs far apart.</strong> Vanishing points crowded inside the picture create fisheye-like distortion at the edges. For a natural 60° field of view, the two VPs of a 2-point setup sit well outside the frame — drag them off the sheet in the Template Creator and watch the cube calm down.</li>
+              <li><strong>Convergence is foreshortening in space.</strong> Equal intervals shrink as they recede: fence posts, floor tiles, windows. The density slider approximates this — real spacing compresses geometrically, roughly halving with each step toward the VP.</li>
+              <li><strong>Curved (fisheye) perspective</strong> bends straight lines around a sphere of vision — honest for very wide views and lenses, and the engine behind “5-point” grid drawings.</li>
+            </ul>
+            <details>
+              <summary>Building a room in one-point, step by step</summary>
+              <ol>
+                <li>Draw the horizon at your eye height and mark one VP near its centre.</li>
+                <li>Draw the back wall as a plain rectangle — it stays parallel to the page.</li>
+                <li>From the VP, rule lines through the rectangle’s corners and keep going: those are your ceiling, floor and wall edges.</li>
+                <li>Add cross-lines (parallel to the back wall) to place the front of the room, door frames, and furniture fronts.</li>
+                <li>Every object in the room is a box built the same way: front face parallel, depth edges aimed at the VP.</li>
+              </ol>
+              <div class="try"><button class="btn" data-goto-template="Interior Room">Open the Interior Room template</button></div>
+            </details>
+            <details>
+              <summary>Common mistakes</summary>
+              <ul>
+                <li><strong>Two horizons.</strong> One scene, one eye level — every VP for horizontal lines lives on the same horizon.</li>
+                <li><strong>Verticals converging in 2-point.</strong> In two-point perspective vertical edges stay perfectly vertical. Convergence of verticals means you are in three-point — commit to it or straighten them.</li>
+                <li><strong>Figures ignoring eye level.</strong> A standing figure’s eyes sit on the horizon line wherever they stand; heads above or below it mean crouching, jumping, or a mistake.</li>
+                <li><strong>Diverging “converging” lines.</strong> If a receding edge widens as it goes back, it is aimed at the wrong VP. Extend it with a ruler and see where it actually lands.</li>
+              </ul>
+            </details>
+            <div class="try">
+              <button class="btn" data-goto-template="Street Corner">Try: Street Corner (2-point)</button>
+              <button class="btn" data-goto-template="Skyscraper 3-Point">Try: Skyscraper (3-point)</button>
+              <button class="btn" data-goto-template="Fisheye Dome">Try: Fisheye Dome</button>
+            </div>
+          </article>
+
+          <!-- ===== Expression foundations ===== -->
+          <article class="lcard">
+            <h2><span class="n">III.</span>Facial Expression Foundations</h2>
+            <p>An expression is a <em>combination</em>, never a single feature. Readers decode faces in a fixed order — brows first, then eyes, then mouth — and they believe the brows when the features disagree. That is why a smile with angry brows reads as a threat, not happiness.</p>
+            <h3>Who does what</h3>
+            <ul>
+              <li><strong>Brows carry the emotion’s identity.</strong> Lowered + pushed together = anger/concentration. Raised + arched = surprise. Raised at the <em>inner</em> ends only = sadness and grief — the hardest signal to fake, and the one that sells a sad face.</li>
+              <li><strong>Eyes carry intensity.</strong> Wide eyes with visible white above the iris = fear or shock. Relaxed, slightly narrowed eyes with raised cheeks = genuine joy (the “Duchenne” marker — the cheeks push the lower lids up). Staring, unblinking openness = menace.</li>
+              <li><strong>The mouth carries the valence</strong> — positive vs negative — and the volume. Corners up/down set the sign; openness sets how loud the feeling is. A closed mouth whispers; teeth and tongue shout.</li>
+              <li><strong>Asymmetry is alive.</strong> Real expressions are lopsided and brief: one brow higher, a one-sided smirk. Perfectly mirrored faces read as masks or logos.</li>
+              <li><strong>Subtlety lives in small numbers.</strong> Move one slider 10–15 points at a time in the Forge. If an expression only reads at extreme settings, the brow–eye–mouth combination is wrong, not weak.</li>
+            </ul>
+            <h3>Expression recipes — load any of them</h3>
+            <table>
+              <thead><tr><th>Emotion</th><th>Brows</th><th>Eyes</th><th>Mouth</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>Joy</td><td>relaxed, slightly raised</td><td>narrowed by raised cheeks</td><td>corners up, parted</td><td><button data-goto-expr="Joy">Load</button></td></tr>
+                <tr><td>Sadness</td><td>inner ends raised</td><td>heavy lids, gaze soft</td><td>corners down, closed</td><td><button data-goto-expr="Sadness">Load</button></td></tr>
+                <tr><td>Anger</td><td>lowered, drawn together</td><td>hard stare, lids tense</td><td>pressed flat or bared teeth</td><td><button data-goto-expr="Anger">Load</button></td></tr>
+                <tr><td>Surprise</td><td>raised high, arched</td><td>wide open</td><td>open, relaxed jaw</td><td><button data-goto-expr="Surprise">Load</button></td></tr>
+                <tr><td>Fear</td><td>raised + pinched together</td><td>very wide, whites showing</td><td>stretched, slightly open</td><td><button data-goto-expr="Fear">Load</button></td></tr>
+                <tr><td>Disgust</td><td>lowered</td><td>narrowed</td><td>nose scrunched, upper lip raised</td><td><button data-goto-expr="Disgust">Load</button></td></tr>
+                <tr><td>Smirk</td><td>one side lower</td><td>half-lidded</td><td>one corner up</td><td><button data-goto-expr="Smirk">Load</button></td></tr>
+              </tbody>
+            </table>
+            <details>
+              <summary>Construction order for any expression</summary>
+              <ol>
+                <li>Set the <strong>brows</strong> first — height and angle decide the emotion’s family.</li>
+                <li>Set <strong>eyelid openness</strong> to match: the lids must agree with the brows or the face looks pasted together.</li>
+                <li>Add the <strong>mouth</strong>: corner direction, then openness, then teeth/tongue only if the feeling is loud.</li>
+                <li>Finish with <strong>structure</strong> — a clenched jaw (wider jaw slider) under anger, a dropped jaw under surprise. Expression moves bone, not just skin.</li>
+                <li>Squint at it. If it doesn’t read at thumbnail size, strengthen the brows, not the mouth.</li>
+              </ol>
+            </details>
+            <details>
+              <summary>Common mistakes</summary>
+              <ul>
+                <li><strong>Emoji copying.</strong> Symbols exaggerate one feature; faces need all three zones agreeing.</li>
+                <li><strong>Raising the whole brow for sadness.</strong> Only the inner third rises — the outer brow stays low. That diagonal is the grief signal.</li>
+                <li><strong>Smiling eyes forgotten.</strong> A mouth-only smile reads as polite or sinister. Narrow the eyes and lift the cheeks (cheek slider) for real joy.</li>
+                <li><strong>Symmetrical smirks and stares.</strong> Nudge one side — in the Forge, drag one brow group a few pixels after setting the preset.</li>
+              </ul>
+            </details>
+          </article>
+        </div>
+
+        <div class="style-grid">
+          <article class="lcard">
+            <h2><span class="n">IV.</span>Style Deep-Dive: Shape, Line &amp; Value</h2>
+            <h3>Shape language</h3>
+            <p>Characters are read as shapes before they are read as people. <strong>Circles</strong> feel friendly, soft, safe. <strong>Squares</strong> feel sturdy, stubborn, dependable. <strong>Triangles</strong> feel sharp, fast, dangerous. Build a body from one dominant shape family — in the Gesture Generator, body types are shape language in disguise: Heroic is triangles over squares, Curvy is circles, Stocky is squares. Mix one contrasting shape as an accent (a round head on a triangular body) to create a focal point.</p>
+            <h3>Line weight</h3>
+            <p>Line is not outline — it is information. Go <strong>thick</strong> where forms overlap, where shadow gathers, and where weight presses down (under the chin, under the standing foot, inside bent joints). Go <strong>thin or broken</strong> on long lit curves and distant edges. The gesture overlay’s tapered flow lines show the ideal: heavy at the core, feathering out along the limbs. Vary weight with distance too — a far arm drawn lighter literally recedes.</p>
+            <h3>Value &amp; lighting</h3>
+            <p>Three values are enough for most studies: light, mid, shadow. Decide the light direction <em>before</em> rendering and never move it mid-drawing — the Lighting Simulator’s direction dial exists so you can rehearse exactly this. Form turns away from the light gradually (the halftone), then snaps into shadow at the terminator line; cast shadows point away from the source and hug the ground plane your perspective grid built. High contrast (stage lighting, noir) simplifies shapes into drama; low contrast (overcast) is subtle and sculptural.</p>
+          </article>
+
+          <article class="lcard">
+            <h2><span class="n">V.</span>The Working Method: From Gesture to Finish</h2>
+            <ol>
+              <li><strong>Gesture (30 sec – 2 min).</strong> Line of action, masses, rhythm. No erasing — draw through mistakes.</li>
+              <li><strong>Construction.</strong> Boxes, cylinders and spheres in perspective. This is where the Template Creator earns its keep: even figures obey vanishing points when they recline, reach, or fall.</li>
+              <li><strong>Anatomy &amp; proportion pass.</strong> Check head-count height, joint placement, hand size (a hand ≈ the face’s length). Adjust the proportion sliders rather than redrawing.</li>
+              <li><strong>Expression &amp; character.</strong> Set the face in the Forge, note the recipe (brow angle, lid, mouth), and transfer it — expression is decided, not discovered.</li>
+              <li><strong>Clothing &amp; props.</strong> Cloth follows the form under it and the gravity over it: tension points at shoulders and hips, folds radiating from them.</li>
+              <li><strong>Value &amp; line finish.</strong> Fix the light direction, block three values, then weight your lines. Detail last, and only where you want the eye to go.</li>
+            </ol>
+            <p><strong>A practice week:</strong> two days of timed gesture drills, one day of perspective rooms with figures placed inside them (eyes on the horizon!), one day of expression recipes drawn from the table above, one day combining all three into a single scene, weekends for longer finished pieces.</p>
+          </article>
+        </div>
+
+        <div class="drill">
+          <h2><span class="n">VI.</span>Timed Gesture Drill</h2>
+          <p style="margin:4px 0; font-size:14px; color:var(--ink2)">The classic life-drawing warm-up. The Gesture Generator will serve a fresh random pose at your chosen pace — draw each one before it changes, gesture only, no detail. The sketch layer in the Gesture studio lets you draw right over the figure.</p>
+          <div class="row">
+            <label for="drillSecs" style="font-weight:600; font-size:13.5px">Seconds per pose</label>
+            <select id="drillSecs">
+              <option value="30">30 seconds</option>
+              <option value="60" selected>60 seconds</option>
+              <option value="120">120 seconds</option>
+            </select>
+            <button class="btn primary" id="drillStart">Start drill</button>
+            <button class="btn" id="drillStop" disabled>Stop</button>
+            <span class="status" id="drillStatus">Ready when you are.</span>
+          </div>
+        </div>
+      </section>
+
+      <footer>Built for sketching practice — poses, perspective frameworks and expressions are drawing references, yours to trace, adapt and export.</footer>
+    </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+"use strict";
+/* ============================== shared helpers ============================== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function svgEl(tag, attrs, parent){
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+function sliderRow(container, cfg){
+  const row = document.createElement("div"); row.className = "srow";
+  const lab = document.createElement("label"); lab.textContent = cfg.label; lab.htmlFor = cfg.id;
+  const out = document.createElement("output"); out.id = cfg.id + "-out";
+  const inp = document.createElement("input");
+  inp.type = "range"; inp.id = cfg.id; inp.min = cfg.min; inp.max = cfg.max; inp.step = cfg.step || 1; inp.value = cfg.value;
+  const fmt = cfg.fmt || (v => v);
+  const show = () => { out.textContent = fmt(parseFloat(inp.value)); };
+  inp.addEventListener("input", () => { show(); cfg.oninput(parseFloat(inp.value)); });
+  show();
+  row.append(lab, out, inp); container.appendChild(row);
+  return { input: inp, set(v){ inp.value = v; show(); } };
+}
+function colorRow(container, cfg){
+  const row = document.createElement("div"); row.className = "srow";
+  const lab = document.createElement("label"); lab.textContent = cfg.label; lab.htmlFor = cfg.id;
+  const out = document.createElement("output"); out.textContent = cfg.value;
+  const inp = document.createElement("input");
+  inp.type = "color"; inp.id = cfg.id; inp.value = cfg.value;
+  inp.addEventListener("input", () => { out.textContent = inp.value; cfg.oninput(inp.value); });
+  row.append(lab, out, inp); container.appendChild(row);
+  return { input: inp, set(v){ inp.value = v; out.textContent = v; } };
+}
+function svgPoint(svg, evt){
+  const ctm = svg.getScreenCTM ? svg.getScreenCTM() : null;
+  if (ctm){
+    const pt = svg.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
+    return pt.matrixTransform(ctm.inverse());
+  }
+  /* fallback while the SVG is mid-rebuild: map client coords through the box */
+  const r = svg.getBoundingClientRect();
+  const vb = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : { x:0, y:0, width:r.width || 1, height:r.height || 1 };
+  return { x: vb.x + (evt.clientX - r.left) / (r.width || 1) * vb.width,
+           y: vb.y + (evt.clientY - r.top) / (r.height || 1) * vb.height };
+}
+/* Coalesce a studio's re-render to one per animation frame so a fast
+   touch drag never queues up a backlog of full SVG rebuilds. */
+function frameThrottle(fn){
+  let queued = false;
+  return function(){
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; fn(); });
+  };
+}
+/* Hold the pointer on the SVG itself (which is never destroyed) rather than
+   on the handle under the finger (which every re-render replaces). Without
+   capture, removing the touched element mid-drag makes touch browsers cancel
+   the gesture — the classic "drag sticks after a few pixels" bug. */
+function captureDrag(svg, evt){
+  try { svg.setPointerCapture(evt.pointerId); } catch (err) { /* pointer already gone */ }
+}
+function releaseDrag(svg, id){
+  try { if (svg.hasPointerCapture && svg.hasPointerCapture(id)) svg.releasePointerCapture(id); } catch (err) { /* noop */ }
+}
+function downloadURI(uri, name){
+  const a = document.createElement("a"); a.href = uri; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function svgToPng(svg, name, w, h, bg){
+  const clone = svg.cloneNode(true);
+  clone.setAttribute("width", w); clone.setAttribute("height", h);
+  const str = new XMLSerializer().serializeToString(clone);
+  const url = URL.createObjectURL(new Blob([str], { type: "image/svg+xml;charset=utf-8" }));
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    if (bg){ ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h); }
+    ctx.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    downloadURI(c.toDataURL("image/png"), name);
+  };
+  img.src = url;
+}
+function shade(hex, f){ // f<1 darken, f>1 lighten
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  r = Math.max(0, Math.min(255, Math.round(r * f))); g = Math.max(0, Math.min(255, Math.round(g * f))); b = Math.max(0, Math.min(255, Math.round(b * f)));
+  return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+/* tabs */
+$$("nav.tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    $$("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+    ["gesture", "perspective", "face", "comic", "technique"].forEach(t => { $("#studio-" + t).hidden = t !== btn.dataset.tab; });
+  });
+});
+</script>
+<script>
+"use strict";
+
+/* ============================ GESTURE STUDIO ============================ */
+const gSvg = $("#gestureSvg");
+gSvg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+
+const POSES = {
+  standing:{ label:"Standing", j:{ pelvis:[300,330],chest:[300,258],neck:[300,228],head:[300,190],shL:[266,244],shR:[334,244],elL:[248,312],elR:[352,312],wrL:[242,380],wrR:[358,380],hipL:[282,336],hipR:[318,336],kneeL:[278,462],kneeR:[322,462],ankL:[274,586],ankR:[326,586] } },
+  walking:{ label:"Walking", j:{ pelvis:[300,326],chest:[306,254],neck:[310,224],head:[314,188],shL:[274,242],shR:[338,238],elL:[298,306],elR:[316,300],wrL:[326,362],wrR:[296,352],hipL:[282,334],hipR:[318,334],kneeL:[256,448],kneeR:[338,446],ankL:[230,578],ankR:[370,552] } },
+  running:{ label:"Running", j:{ pelvis:[308,318],chest:[330,248],neck:[342,220],head:[350,184],shL:[306,238],shR:[362,232],elL:[272,272],elR:[392,268],wrL:[292,318],wrR:[368,312],hipL:[290,326],hipR:[326,324],kneeL:[240,420],kneeR:[382,404],ankL:[196,398],ankR:[420,492] } },
+  jumping:{ label:"Jumping", j:{ pelvis:[300,300],chest:[298,226],neck:[297,196],head:[296,158],shL:[264,212],shR:[330,210],elL:[224,150],elR:[368,146],wrL:[204,88],wrR:[390,84],hipL:[282,308],hipR:[318,308],kneeL:[246,392],kneeR:[356,390],ankL:[262,470],ankR:[340,468] } },
+  sitting:{ label:"Sitting", j:{ pelvis:[300,392],chest:[300,318],neck:[300,288],head:[300,250],shL:[266,304],shR:[334,304],elL:[240,368],elR:[360,368],wrL:[252,428],wrR:[348,428],hipL:[280,400],hipR:[320,400],kneeL:[238,470],kneeR:[362,470],ankL:[240,584],ankR:[360,584] } },
+  crouching:{ label:"Crouching", j:{ pelvis:[300,396],chest:[312,322],neck:[318,292],head:[324,254],shL:[280,310],shR:[346,308],elL:[252,392],elR:[382,384],wrL:[244,478],wrR:[396,470],hipL:[280,404],hipR:[320,404],kneeL:[226,470],kneeR:[374,468],ankL:[216,584],ankR:[386,584] } },
+  reaching:{ label:"Reaching", j:{ pelvis:[296,336],chest:[304,260],neck:[308,230],head:[314,192],shL:[272,248],shR:[338,246],elL:[238,306],elR:[384,196],wrL:[226,368],wrR:[428,146],hipL:[278,344],hipR:[314,344],kneeL:[268,466],kneeR:[330,462],ankL:[258,588],ankR:[344,584] } },
+  dancing:{ label:"Dancing", j:{ pelvis:[300,322],chest:[292,248],neck:[288,218],head:[284,180],shL:[258,234],shR:[324,232],elL:[208,204],elR:[366,176],wrL:[168,232],wrR:[414,168],hipL:[282,330],hipR:[318,330],kneeL:[252,448],kneeR:[360,420],ankL:[238,580],ankR:[402,478] } },
+  kicking:{ label:"Kicking", j:{ pelvis:[298,322],chest:[290,250],neck:[286,220],head:[282,182],shL:[256,238],shR:[322,236],elL:[216,272],elR:[360,206],wrL:[182,252],wrR:[398,220],hipL:[280,330],hipR:[316,328],kneeL:[274,456],kneeR:[392,318],ankL:[270,586],ankR:[478,330] } },
+  lunging:{ label:"Lunging", j:{ pelvis:[304,356],chest:[308,282],neck:[310,252],head:[312,214],shL:[276,268],shR:[340,266],elL:[246,330],elR:[376,322],wrL:[258,392],wrR:[366,384],hipL:[286,364],hipR:[322,364],kneeL:[232,452],kneeR:[378,446],ankL:[206,580],ankR:[412,566] } },
+  bowing:{ label:"Bowing", j:{ pelvis:[300,352],chest:[330,300],neck:[348,282],head:[368,256],shL:[316,292],shR:[352,282],elL:[300,362],elR:[366,352],wrL:[306,430],wrR:[360,420],hipL:[282,360],hipR:[318,360],kneeL:[278,472],kneeR:[322,472],ankL:[274,586],ankR:[326,586] } },
+  balancing:{ label:"Balancing", j:{ pelvis:[300,330],chest:[300,256],neck:[300,226],head:[300,188],shL:[266,242],shR:[334,242],elL:[204,232],elR:[396,230],wrL:[146,238],wrR:[454,236],hipL:[282,338],hipR:[318,338],kneeL:[278,460],kneeR:[384,372],ankL:[276,586],ankR:[452,398] } }
+};
+const BODY_TYPES = {
+  "Slim":{ head:1.02,neck:1.05,torso:1.02,arm:1.04,leg:1.06,shoulder:.86,hip:.84,waist:.80,bulk:.76,height:1.02 },
+  "Average":{ head:1,neck:1,torso:1,arm:1,leg:1,shoulder:1,hip:1,waist:1,bulk:1,height:1 },
+  "Athletic":{ head:.97,neck:1,torso:1,arm:1.03,leg:1.03,shoulder:1.14,hip:.95,waist:.86,bulk:1.20,height:1.02 },
+  "Heroic":{ head:.87,neck:1.10,torso:1.05,arm:1.05,leg:1.05,shoulder:1.30,hip:1.00,waist:.84,bulk:1.38,height:1.06 },
+  "Curvy":{ head:.98,neck:1,torso:.99,arm:.99,leg:.97,shoulder:.93,hip:1.24,waist:.84,bulk:1.14,height:.99 },
+  "Stocky":{ head:1.04,neck:.85,torso:.93,arm:.92,leg:.90,shoulder:1.10,hip:1.08,waist:1.06,bulk:1.26,height:.94 },
+  "Petite":{ head:1.14,neck:1,torso:.94,arm:.93,leg:.93,shoulder:.89,hip:.92,waist:.88,bulk:.84,height:.89 },
+  "Towering":{ head:.92,neck:1.12,torso:1.07,arm:1.09,leg:1.11,shoulder:1.06,hip:.98,waist:.94,bulk:1.06,height:1.10 },
+  "Child":{ head:1.38,neck:.90,torso:.87,arm:.87,leg:.84,shoulder:.84,hip:.85,waist:.95,bulk:.78,height:.76 }
+};
+const SKIN_TONES = ["#ffe0bd","#f1c27d","#e8b48c","#c68642","#a0663a","#8d5524","#5c3a21","#3b2416"];
+const G = {
+  form:"female", mode:"silhouette", poseName:"standing", bodyType:"Average",
+  props:{ head:1,neck:1,torso:1,arm:1,leg:1,shoulder:1,hip:1,waist:1,bulk:1,height:1 },
+  J:null, skin:"#e8b48c", hairStyle:"long", hairTexture:"wavy", hairColor:"#4a2c1a",
+  top:"tee", topColor:"#3f6d8e", bottom:"pants", bottomColor:"#3a3f4a", hat:"none",
+  glasses:false, scarf:false, shoes:true, bag:false,
+  gestureLines:true, showJoints:true,
+  light:{ dir:130, elev:55, contrast:35, bright:0 },
+  brush:{ size:3, color:"#2f7df6" }
+};
+function segv(a,b){ return [b[0]-a[0], b[1]-a[1]]; }
+function addv(a,v,sx,sy){ return [a[0]+v[0]*sx, a[1]+v[1]*(sy===undefined?sx:sy)]; }
+function computeJoints(b, P){
+  const J = {};
+  const shF = P.shoulder * (G.form === "female" ? 0.96 : 1.05);
+  const hipF = P.hip * (G.form === "female" ? 1.05 : 0.97);
+  J.pelvis = b.pelvis.slice();
+  J.chest = addv(J.pelvis, segv(b.pelvis, b.chest), P.torso);
+  J.neck  = addv(J.chest,  segv(b.chest, b.neck), P.torso);
+  J.head  = addv(J.neck,   segv(b.neck, b.head), P.neck);
+  ["L","R"].forEach(s => {
+    J["sh"+s]   = addv(J.chest, segv(b.chest, b["sh"+s]), shF, 1);
+    J["el"+s]   = addv(J["sh"+s], segv(b["sh"+s], b["el"+s]), P.arm);
+    J["wr"+s]   = addv(J["el"+s], segv(b["el"+s], b["wr"+s]), P.arm);
+    J["hip"+s]  = addv(J.pelvis, segv(b.pelvis, b["hip"+s]), hipF, 1);
+    J["knee"+s] = addv(J["hip"+s], segv(b["hip"+s], b["knee"+s]), P.leg);
+    J["ank"+s]  = addv(J["knee"+s], segv(b["knee"+s], b["ank"+s]), P.leg);
+  });
+  const gx = J.pelvis[0], gy = 596, xs = 0.6 + 0.4 * P.height;
+  for (const k in J) J[k] = [gx + (J[k][0]-gx)*xs, gy + (J[k][1]-gy)*P.height];
+  return J;
+}
+function pt(a){ return a[0].toFixed(1) + "," + a[1].toFixed(1); }
+function gLine(parent, a, b, w, color, extra){
+  return svgEl("line", Object.assign({ x1:a[0], y1:a[1], x2:b[0], y2:b[1], stroke:color, "stroke-width":w, "stroke-linecap":"round" }, extra || {}), parent);
+}
+function torsoPath(J, waistScale){
+  const cxm = (J.hipL[0] + J.hipR[0]) / 2;
+  const midL = [(J.shL[0]+J.hipL[0])/2, (J.shL[1]+J.hipL[1])/2];
+  const midR = [(J.shR[0]+J.hipR[0])/2, (J.shR[1]+J.hipR[1])/2];
+  const wL = [cxm + (midL[0]-cxm)*waistScale, midL[1]];
+  const wR = [cxm + (midR[0]-cxm)*waistScale, midR[1]];
+  return "M " + pt(J.shL) + " L " + pt(J.shR) + " Q " + pt(wR) + " " + pt(J.hipR) + " L " + pt(J.hipL) + " Q " + pt(wL) + " " + pt(J.shL) + " Z";
+}
+function skirtPath(J, hemT, flare){
+  const cxm = (J.hipL[0] + J.hipR[0]) / 2;
+  const yL = J.hipL[1] + (J.kneeL[1]-J.hipL[1]) * hemT, yR = J.hipR[1] + (J.kneeR[1]-J.hipR[1]) * hemT;
+  const hl = [cxm + (J.kneeL[0]-cxm)*flare, yL], hr = [cxm + (J.kneeR[0]-cxm)*flare, yR];
+  return "M " + pt(J.hipL) + " L " + pt(J.hipR) + " L " + pt(hr) + " L " + pt(hl) + " Z";
+}
+function hairBackPath(H, r, len){
+  const bumps = 6; let edge = "";
+  if (G.hairTexture === "curly" || G.hairTexture === "coily"){
+    for (let i = 1; i <= bumps; i++){
+      const x = (H[0]+r+6) - (2*r+12) * i / bumps;
+      edge += " a 7 6 0 0 1 -" + ((2*r+12)/bumps).toFixed(1) + " 0";
+    }
+    return "M " + (H[0]-r-6) + " " + (H[1]+len) + " L " + (H[0]-r-6) + " " + (H[1]-r*0.25) +
+      " A " + (r+4) + " " + (r+4) + " 0 0 1 " + (H[0]+r+6) + " " + (H[1]-r*0.25) +
+      " L " + (H[0]+r+6) + " " + (H[1]+len) + edge + " Z";
+  }
+  if (G.hairTexture === "wavy"){
+    for (let i = 1; i <= bumps; i++){
+      const x = (H[0]+r+6) - (2*r+12) * i / bumps;
+      edge += " Q " + (x + (2*r+12)/bumps/2).toFixed(1) + " " + (H[1]+len+9) + " " + x.toFixed(1) + " " + (H[1]+len);
+    }
+    return "M " + (H[0]-r-6) + " " + (H[1]+len) + " L " + (H[0]-r-6) + " " + (H[1]-r*0.25) +
+      " A " + (r+4) + " " + (r+4) + " 0 0 1 " + (H[0]+r+6) + " " + (H[1]-r*0.25) +
+      " L " + (H[0]+r+6) + " " + (H[1]+len) + edge + " Z";
+  }
+  return "M " + (H[0]-r-6) + " " + (H[1]+len) + " L " + (H[0]-r-6) + " " + (H[1]-r*0.25) +
+    " A " + (r+4) + " " + (r+4) + " 0 0 1 " + (H[0]+r+6) + " " + (H[1]-r*0.25) +
+    " L " + (H[0]+r+6) + " " + (H[1]+len) + " Z";
+}
+function renderGesture(){
+  const J = G.J, P = G.props;
+  gSvg.innerHTML = "";
+  const defs = svgEl("defs", {}, gSvg);
+  const A = G.light.dir * Math.PI / 180;
+  const lx = Math.cos(A), ly = -Math.sin(A), ek = 0.35 + G.light.elev / 100 * 0.65;
+  const grad = svgEl("linearGradient", { id:"gLight", gradientUnits:"userSpaceOnUse",
+    x1: 300 + lx*250*ek, y1: 305 + ly*250*ek, x2: 300 - lx*250, y2: 305 - ly*250 }, defs);
+  const c = G.light.contrast / 100, br = G.light.bright / 100;
+  [[0, 1 + br + c*0.45],[0.55, 1 + br],[1, Math.max(0.3, 1 + br - c*0.6)]].forEach(([o,f]) => {
+    svgEl("stop", { offset:o, "stop-color": shade(G.skin, f) }, grad);
+  });
+  const marker = svgEl("marker", { id:"gArrow", viewBox:"0 0 10 10", refX:8, refY:5, markerWidth:7, markerHeight:7, orient:"auto-start-reverse" }, defs);
+  svgEl("path", { d:"M 0 0 L 10 5 L 0 10 z", fill:"#53b7e8" }, marker);
+  const hg = svgEl("radialGradient", { id:"gHead", cx:(0.5 + lx*0.28).toFixed(2), cy:(0.5 + ly*0.28).toFixed(2), r:0.85 }, defs);
+  [[0, shade(G.skin, 1.16 + br)],[0.55, shade(G.skin, 1 + br)],[1, shade(G.skin, Math.max(0.4, 0.78 + br))]].forEach(([o, col]) => svgEl("stop", { offset:o, "stop-color":col }, hg));
+  const hgS = svgEl("radialGradient", { id:"gHeadSil", cx:(0.5 + lx*0.28).toFixed(2), cy:(0.5 + ly*0.28).toFixed(2), r:0.85 }, defs);
+  [[0, "#40434c"],[0.6, "#26282e"],[1, "#141518"]].forEach(([o, col]) => svgEl("stop", { offset:o, "stop-color":col }, hgS));
+  const gf1 = svgEl("filter", { id:"gSoft", x:"-40%", y:"-40%", width:"180%", height:"180%" }, defs);
+  svgEl("feGaussianBlur", { stdDeviation:5 }, gf1);
+  const gf2 = svgEl("filter", { id:"gSoftSm", x:"-40%", y:"-40%", width:"180%", height:"180%" }, defs);
+  svgEl("feGaussianBlur", { stdDeviation:2.2 }, gf2);
+
+  const mannequin = G.mode === "mannequin";
+  const sil = G.mode === "silhouette";
+  const inkC = "#26282e";
+  const bodyFill = mannequin ? shade("#c8a06a", 1 + br) : (sil ? inkC : "url(#gLight)");
+  const hiC = mannequin ? "#e6c088" : (sil ? "#5b606b" : shade(G.skin, 1.20 + br));
+  const shC = mannequin ? "#96703f" : (sil ? "#0e0e11" : shade(G.skin, Math.max(0.42, 0.76 + br)));
+  const headFill = mannequin ? bodyFill : (sil ? "url(#gHeadSil)" : "url(#gHead)");
+  const hairC = sil ? inkC : G.hairColor;
+  const accC = c => sil ? inkC : c;
+  const outline = mannequin ? "#4a3826" : "none";
+  const bulk = P.bulk;
+  const root = svgEl("g", {}, gSvg);
+
+  /* ground */
+  svgEl("ellipse", { cx:300, cy:600, rx:188, ry:15, fill:"#000", opacity:0.5, filter:"url(#gSoft)" }, root);
+  svgEl("ellipse", { cx:300, cy:600, rx:118, ry:9, fill:"#000", opacity:0.45, filter:"url(#gSoftSm)" }, root);
+  svgEl("line", { x1:36, y1:596, x2:564, y2:596, stroke:"#3a3d44", "stroke-width":1.5, "stroke-dasharray":"2 7", "stroke-linecap":"round" }, root);
+
+  /* light guide */
+  if (G.gestureLines){
+    const lg = svgEl("g", { "class":"light-guide" }, root);
+    const sx = 300 + lx*252, sy = 305 + ly*252;
+    svgEl("line", { x1:sx, y1:sy, x2:J.chest[0], y2:J.chest[1], stroke:"#e8b23a", "stroke-width":1.4, "stroke-dasharray":"5 6", opacity:0.75 }, lg);
+    svgEl("circle", { cx:sx, cy:sy, r:13, fill:"#e8b23a", opacity:0.9 }, lg);
+    svgEl("circle", { cx:sx, cy:sy, r:20, fill:"none", stroke:"#e8b23a", "stroke-width":1.2, opacity:0.5 }, lg);
+  }
+
+  const H = J.head, hr = 30 * P.head;
+
+  /* back hair */
+  if (G.hairStyle === "long") svgEl("path", { d: hairBackPath(H, hr, hr*2.7), fill: hairC }, root);
+  if (G.hairStyle === "bob")  svgEl("path", { d: hairBackPath(H, hr, hr*1.45), fill: hairC }, root);
+  if (G.hairStyle === "ponytail"){
+    svgEl("path", { d:"M " + (H[0]+hr*0.5) + " " + (H[1]-hr*0.8) + " Q " + (H[0]+hr*1.6) + " " + (H[1]+hr*0.7) + " " + (H[0]+hr*0.95) + " " + (H[1]+hr*2.1) + " Q " + (H[0]+hr*0.3) + " " + (H[1]+hr*0.8) + " " + (H[0]+hr*0.25) + " " + (H[1]-hr*0.45) + " Z", fill: hairC }, root);
+  }
+
+  const limb = (a, b, w, color) => {
+    if (mannequin) gLine(root, a, b, w + 3, outline);
+    if (sil) gLine(root, [a[0] + lx*2.4, a[1] + ly*2.4], [b[0] + lx*2.4, b[1] + ly*2.4], w + 2.5, "#6d727e", { opacity:0.5 });
+    gLine(root, a, b, w, color);
+    const p0 = [a[0] + (b[0]-a[0])*0.10, a[1] + (b[1]-a[1])*0.10], p1 = [a[0] + (b[0]-a[0])*0.90, a[1] + (b[1]-a[1])*0.90];
+    gLine(root, [p0[0]-lx*w*0.20, p0[1]-ly*w*0.20], [p1[0]-lx*w*0.20, p1[1]-ly*w*0.20], w*0.52, shC, { opacity:0.36 });
+    gLine(root, [p0[0]+lx*w*0.22, p0[1]+ly*w*0.22], [p1[0]+lx*w*0.22, p1[1]+ly*w*0.22], w*0.30, hiC, { opacity:0.40 });
+  };
+  const clothLine = (a, b, w, color) => {
+    gLine(root, a, b, w, color);
+    const p0 = [a[0] + (b[0]-a[0])*0.10, a[1] + (b[1]-a[1])*0.10], p1 = [a[0] + (b[0]-a[0])*0.90, a[1] + (b[1]-a[1])*0.90];
+    gLine(root, [p0[0]-lx*w*0.20, p0[1]-ly*w*0.20], [p1[0]-lx*w*0.20, p1[1]-ly*w*0.20], w*0.50, shade(color, 0.70), { opacity:0.32 });
+    gLine(root, [p0[0]+lx*w*0.22, p0[1]+ly*w*0.22], [p1[0]+lx*w*0.22, p1[1]+ly*w*0.22], w*0.28, shade(color, 1.32), { opacity:0.32 });
+  };
+  /* legs */
+  ["L","R"].forEach(s => {
+    limb(J["hip"+s], J["knee"+s], 19*bulk, bodyFill);
+    limb(J["knee"+s], J["ank"+s], 15*bulk, bodyFill);
+  });
+  /* arms */
+  ["L","R"].forEach(s => {
+    limb(J["sh"+s], J["el"+s], 14.5*bulk, bodyFill);
+    limb(J["el"+s], J["wr"+s], 12*bulk, bodyFill);
+    svgEl("circle", { cx:J["wr"+s][0], cy:J["wr"+s][1], r:7.5*bulk, fill: bodyFill, stroke: outline, "stroke-width": mannequin ? 1.6 : 0 }, root);
+  });
+  /* neck + torso */
+  limb(J.chest, [H[0], H[1] + hr*0.55], 15, bodyFill);
+  const waistScale = P.waist * (G.form === "female" ? 0.84 : 0.95);
+  svgEl("path", { d: torsoPath(J, waistScale), fill: bodyFill, stroke: outline, "stroke-width": mannequin ? 2 : 0 }, root);
+
+  /* bottoms */
+  const botC = sil ? inkC : shade(G.bottomColor, 1 + br);
+  if (G.bottom === "pants") ["L","R"].forEach(s => { clothLine(J["hip"+s], J["knee"+s], 21.5*bulk, botC); clothLine(J["knee"+s], J["ank"+s], 17.5*bulk, botC); });
+  if (G.bottom === "shorts") ["L","R"].forEach(s => {
+    const mid = [J["hip"+s][0] + (J["knee"+s][0]-J["hip"+s][0])*0.55, J["hip"+s][1] + (J["knee"+s][1]-J["hip"+s][1])*0.55];
+    clothLine(J["hip"+s], mid, 22*bulk, botC);
+  });
+  if (G.bottom === "skirt") svgEl("path", { d: skirtPath(J, 0.5, 1.25), fill: botC }, root);
+
+  /* tops */
+  const topC = sil ? inkC : shade(G.topColor, 1 + br);
+  if (G.top === "tank") svgEl("path", { d: torsoPath(J, waistScale*0.92), fill: topC }, root);
+  if (G.top === "tee" || G.top === "jacket"){
+    svgEl("path", { d: torsoPath(J, waistScale), fill: topC }, root);
+    ["L","R"].forEach(s => {
+      clothLine(J["sh"+s], J["el"+s], 17.5*bulk, topC);
+      if (G.top === "jacket") clothLine(J["el"+s], J["wr"+s], 15*bulk, sil ? inkC : shade(G.topColor, 0.88 + br));
+    });
+    if (G.top === "jacket") gLine(root, [(J.shL[0]+J.shR[0])/2, (J.shL[1]+J.shR[1])/2 - 4], [(J.hipL[0]+J.hipR[0])/2, (J.hipL[1]+J.hipR[1])/2], 2.5, sil ? inkC : shade(G.topColor, 0.6));
+  }
+  if (G.top === "dress"){
+    svgEl("path", { d: torsoPath(J, waistScale), fill: topC }, root);
+    svgEl("path", { d: skirtPath(J, 0.78, 1.4), fill: topC }, root);
+  }
+
+  /* soft form shading over torso & clothing, clipped to the torso shape */
+  const tClip = svgEl("clipPath", { id:"gTorsoClip" }, defs);
+  svgEl("path", { d: torsoPath(J, waistScale) }, tClip);
+  const tsh = svgEl("g", { "clip-path":"url(#gTorsoClip)" }, root);
+  const tcx = (J.chest[0] + J.pelvis[0]) / 2, tcy = (J.chest[1] + J.pelvis[1]) / 2;
+  svgEl("ellipse", { cx: tcx - lx*100, cy: tcy - ly*30, rx:100, ry:125, fill: shC, opacity:0.34, filter:"url(#gSoft)" }, tsh);
+  svgEl("ellipse", { cx: tcx + lx*88, cy: tcy + ly*26, rx:72, ry:105, fill:"#ffffff", opacity: sil ? 0.10 : 0.16, filter:"url(#gSoft)" }, tsh);
+
+  /* feet / shoes */
+  ["L","R"].forEach(s => {
+    const a = J["ank"+s], k = J["knee"+s];
+    const dir = a[0] === k[0] ? (s === "R" ? 1 : -1) : Math.sign(a[0]-k[0]);
+    svgEl("ellipse", { cx: a[0] + dir*5, cy: a[1] + 3, rx: 13, ry: 6.5, fill: G.shoes ? "#26262b" : bodyFill, stroke: outline, "stroke-width": mannequin && !G.shoes ? 1.4 : 0 }, root);
+  });
+
+  /* head */
+  svgEl("circle", { cx:H[0], cy:H[1], r:hr, fill: headFill, stroke: outline, "stroke-width": mannequin ? 2 : 0 }, root);
+  svgEl("ellipse", { cx:H[0] + lx*hr*0.34, cy:H[1] + ly*hr*0.34, rx:hr*0.42, ry:hr*0.30, fill:"#ffffff", opacity: sil ? 0.10 : 0.13, filter:"url(#gSoftSm)" }, root);
+  if (mannequin){
+    gLine(root, [H[0]-hr, H[1]], [H[0]+hr, H[1]], 1.2, outline);
+    gLine(root, [H[0], H[1]-hr], [H[0], H[1]+hr], 1.2, outline);
+  }
+
+  /* front hair */
+  const capD = "M " + (H[0]-hr-1) + " " + (H[1]+3) + " A " + (hr+1) + " " + (hr+1) + " 0 0 1 " + (H[0]+hr+1) + " " + (H[1]+3) + " Q " + H[0] + " " + (H[1]-hr*0.28) + " " + (H[0]-hr-1) + " " + (H[1]+3) + " Z";
+  if (G.hairStyle === "short" || G.hairStyle === "ponytail" || G.hairStyle === "long" || G.hairStyle === "bob") svgEl("path", { d: capD, fill: hairC }, root);
+  if (!sil && ["short","ponytail","long","bob","bun"].includes(G.hairStyle))
+    svgEl("path", { d:"M " + (H[0]-hr*0.62) + " " + (H[1]-hr*0.52) + " A " + hr*0.82 + " " + hr*0.82 + " 0 0 1 " + (H[0]+hr*0.30) + " " + (H[1]-hr*0.78), stroke: shade(G.hairColor, 1.75), "stroke-width":3.2, fill:"none", "stroke-linecap":"round", opacity:0.6 }, root);
+  if (G.hairStyle === "bun"){
+    svgEl("path", { d: capD, fill: hairC }, root);
+    svgEl("circle", { cx:H[0], cy:H[1]-hr-6, r:hr*0.44, fill: hairC }, root);
+  }
+  if (G.hairStyle === "mohawk") svgEl("path", { d:"M " + (H[0]-7) + " " + (H[1]-hr*0.45) + " Q " + (H[0]-9) + " " + (H[1]-hr*1.95) + " " + H[0] + " " + (H[1]-hr*2.0) + " Q " + (H[0]+9) + " " + (H[1]-hr*1.95) + " " + (H[0]+7) + " " + (H[1]-hr*0.45) + " Q " + H[0] + " " + (H[1]-hr*0.95) + " Z", fill: hairC }, root);
+  if (G.hairStyle === "curly"){
+    for (let a = 168; a >= 12; a -= 21){
+      const rad = a * Math.PI/180;
+      svgEl("circle", { cx: H[0] + Math.cos(rad)*hr*0.94, cy: H[1] - Math.sin(rad)*hr*0.94, r: hr*0.42, fill: hairC }, root);
+    }
+    [-0.95, 0.95].forEach(f => svgEl("circle", { cx: H[0] + f*hr, cy: H[1] + hr*0.35, r: hr*0.4, fill: hairC }, root));
+  }
+
+  /* hat */
+  if (G.hat === "cap"){
+    svgEl("path", { d:"M " + (H[0]-hr-1) + " " + (H[1]-hr*0.28) + " A " + (hr+1) + " " + (hr+1) + " 0 0 1 " + (H[0]+hr+1) + " " + (H[1]-hr*0.28) + " Z", fill:"#2b2d33" }, root);
+    svgEl("ellipse", { cx:H[0]+hr*0.55, cy:H[1]-hr*0.28, rx:hr*0.95, ry:4.5, fill:"#2b2d33" }, root);
+  }
+  if (G.hat === "brim"){
+    svgEl("path", { d:"M " + (H[0]-hr*0.8) + " " + (H[1]-hr*0.32) + " A " + hr*0.82 + " " + hr*0.82 + " 0 0 1 " + (H[0]+hr*0.8) + " " + (H[1]-hr*0.32) + " Z", fill: accC("#8a6d43") }, root);
+    svgEl("ellipse", { cx:H[0], cy:H[1]-hr*0.32, rx:hr*1.5, ry:6, fill: accC("#8a6d43") }, root);
+  }
+  if (G.hat === "beanie"){
+    svgEl("path", { d:"M " + (H[0]-hr-2) + " " + (H[1]-hr*0.1) + " A " + (hr+2) + " " + (hr+2) + " 0 0 1 " + (H[0]+hr+2) + " " + (H[1]-hr*0.1) + " Z", fill: accC("#5b4a8a") }, root);
+    svgEl("rect", { x:H[0]-hr-2, y:H[1]-hr*0.22, width:2*hr+4, height:8, rx:3, fill: accC("#483a6e") }, root);
+  }
+
+  /* accessories */
+  if (G.glasses){
+    const ey = H[1] + hr*0.05, gr = hr*0.31;
+    [-0.4, 0.4].forEach(f => svgEl("circle", { cx:H[0]+f*hr*2*0.5, cy:ey, r:gr, fill:"rgba(255,255,255,0.07)", stroke:"#14161a", "stroke-width":2.4 }, root));
+    gLine(root, [H[0]-gr*0.35, ey], [H[0]+gr*0.35, ey], 2.4, "#14161a");
+  }
+  if (G.scarf){
+    const nk = J.neck;
+    svgEl("path", { d:"M " + (nk[0]-17) + " " + (nk[1]+2) + " Q " + nk[0] + " " + (nk[1]+20) + " " + (nk[0]+17) + " " + (nk[1]+2), stroke: accC("#c2502e"), "stroke-width":10, fill:"none", "stroke-linecap":"round" }, root);
+    svgEl("rect", { x:nk[0]+6, y:nk[1]+8, width:10, height:26, rx:4, fill: accC("#c2502e") }, root);
+  }
+  if (G.bag){
+    gLine(root, J.shR, J.hipL, 4, "#6b4a2a");
+    svgEl("rect", { x:J.hipL[0]-30, y:J.hipL[1]-2, width:36, height:27, rx:5, fill: accC("#8a5a33"), stroke: accC("#5f3d20"), "stroke-width":1.6 }, root);
+    gLine(root, [J.hipL[0]-30, J.hipL[1]+8], [J.hipL[0]+6, J.hipL[1]+8], 2, "#5f3d20");
+  }
+
+  /* mannequin joints */
+  if (mannequin){
+    for (const k in J) if (k !== "head") svgEl("circle", { cx:J[k][0], cy:J[k][1], r:5.5, fill:"#8a6d43", stroke:"#3a2c1c", "stroke-width":1.4 }, root);
+  }
+
+  /* gesture lines */
+  if (G.gestureLines){
+    const gl = svgEl("g", {}, root);
+    const sup = (J.ankL[1] >= J.ankR[1]) ? "L" : "R";
+    const pts = [J.head, J.neck, J.chest, J.pelvis, J["knee"+sup], J["ank"+sup]];
+    let d = "M " + pt(pts[0]);
+    for (let i = 0; i < pts.length - 1; i++){
+      const p0 = pts[Math.max(0, i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1, i+2)];
+      d += " C " + (p1[0]+(p2[0]-p0[0])/6).toFixed(1) + " " + (p1[1]+(p2[1]-p0[1])/6).toFixed(1) + ", " +
+           (p2[0]-(p3[0]-p1[0])/6).toFixed(1) + " " + (p2[1]-(p3[1]-p1[1])/6).toFixed(1) + ", " + pt(p2);
+    }
+    svgEl("path", { d:d, stroke:"#53b7e8", "stroke-width":6.5, fill:"none", "stroke-linecap":"round", opacity:0.28 }, gl);
+    svgEl("path", { d:d, stroke:"#53b7e8", "stroke-width":2.4, fill:"none", "stroke-linecap":"round", opacity:0.95, "marker-end":"url(#gArrow)" }, gl);
+    const ext = (a, b) => { const v = segv(a, b); return [a[0]-v[0]*0.55, a[1]-v[1]*0.55, b[0]+v[0]*0.55, b[1]+v[1]*0.55]; };
+    const sl = ext(J.shL, J.shR), hl = ext(J.hipL, J.hipR);
+    svgEl("line", { x1:sl[0], y1:sl[1], x2:sl[2], y2:sl[3], stroke:"#e8b23a", "stroke-width":1.8, "stroke-dasharray":"7 6", opacity:0.9 }, gl);
+    svgEl("line", { x1:hl[0], y1:hl[1], x2:hl[2], y2:hl[3], stroke:"#e8b23a", "stroke-width":1.8, "stroke-dasharray":"7 6", opacity:0.9 }, gl);
+  }
+
+  /* joint handles — a fat invisible hit circle under each visible dot:
+     the dot alone is ~11px wide on a phone, far too small to grab reliably */
+  if (G.showJoints){
+    for (const k in J){
+      const hit = svgEl("circle", { cx:J[k][0], cy:J[k][1], r:27, fill:"none", "pointer-events":"all", "class":"joint hitarea" }, root);
+      hit.dataset.joint = k;
+      svgEl("circle", { cx:J[k][0], cy:J[k][1], r: k === "pelvis" ? 11 : 9, fill:"#f4f4f2", stroke:"#2f7df6", "stroke-width":2.5, "pointer-events":"none" }, root);
+    }
+  }
+}
+const KIDS = { pelvis:["chest","neck","head","shL","shR","elL","elR","wrL","wrR","hipL","hipR","kneeL","kneeR","ankL","ankR"],
+  chest:["neck","head","shL","shR","elL","elR","wrL","wrR"], neck:["head"],
+  shL:["elL","wrL"], shR:["elR","wrR"], elL:["wrL"], elR:["wrR"],
+  hipL:["kneeL","ankL"], hipR:["kneeR","ankR"], kneeL:["ankL"], kneeR:["ankR"] };
+let gDrag = null;
+const gRenderQueued = frameThrottle(() => renderGesture());
+gSvg.addEventListener("pointerdown", e => {
+  if (gDrag) return;
+  const t = e.target && e.target.closest ? e.target.closest(".joint") : null;
+  if (!t) return;
+  const key = t.dataset.joint;
+  const start = svgPoint(gSvg, e);
+  const group = [key].concat(KIDS[key] || []);
+  gDrag = { key, id: e.pointerId, start, orig: group.map(k => [k, G.J[k].slice()]) };
+  captureDrag(gSvg, e);
+  gSvg.classList.add("dragging");
+  e.preventDefault();
+});
+window.addEventListener("pointermove", e => {
+  if (!gDrag || e.pointerId !== gDrag.id) return;
+  const p = svgPoint(gSvg, e);
+  const dx = p.x - gDrag.start.x, dy = p.y - gDrag.start.y;
+  gDrag.orig.forEach(([k, o]) => { G.J[k] = [o[0] + dx, o[1] + dy]; });
+  gRenderQueued();
+  if (e.cancelable) e.preventDefault();
+}, { passive:false });
+function gEndDrag(e){
+  if (!gDrag || (e && e.pointerId !== undefined && e.pointerId !== gDrag.id)) return;
+  releaseDrag(gSvg, gDrag.id);
+  gDrag = null;
+  gSvg.classList.remove("dragging");
+  renderGesture();
+}
+window.addEventListener("pointerup", gEndDrag);
+window.addEventListener("pointercancel", gEndDrag);
+
+function loadPose(name){
+  G.poseName = name;
+  G.J = computeJoints(POSES[name].j, G.props);
+  $$("#gPoses button").forEach(b => b.classList.toggle("on", b.dataset.pose === name));
+  renderGesture();
+}
+function applyBodyType(name){
+  G.bodyType = name;
+  Object.assign(G.props, BODY_TYPES[name]);
+  for (const k in gPropSliders) gPropSliders[k].set(G.props[k]);
+  $$("#gBodyTypes button").forEach(b => b.classList.toggle("on", b.dataset.bt === name));
+  G.J = computeJoints(POSES[G.poseName].j, G.props);
+  renderGesture();
+}
+/* controls */
+const gPropSliders = {};
+[["head","Head size",0.7,1.5],["neck","Neck length",0.6,1.6],["torso","Torso length",0.78,1.28],
+ ["arm","Arm length",0.78,1.28],["leg","Leg length",0.78,1.28],["shoulder","Shoulder width",0.7,1.45],
+ ["hip","Hip width",0.7,1.45],["waist","Waist width",0.62,1.3],["bulk","Build — muscle & limb thickness",0.6,1.6],
+ ["height","Overall height",0.82,1.14]].forEach(([key, label, mn, mx]) => {
+  gPropSliders[key] = sliderRow($("#gPropSliders"), { id:"gp-"+key, label, min:mn, max:mx, step:0.01, value:G.props[key],
+    fmt: v => Math.round(v*100) + "%",
+    oninput: v => { G.props[key] = v; G.J = computeJoints(POSES[G.poseName].j, G.props); renderGesture(); } });
+});
+Object.keys(BODY_TYPES).forEach(name => {
+  const b = document.createElement("button"); b.textContent = name; b.dataset.bt = name;
+  if (name === "Average") b.classList.add("on");
+  b.addEventListener("click", () => applyBodyType(name));
+  $("#gBodyTypes").appendChild(b);
+});
+Object.keys(POSES).forEach(name => {
+  const b = document.createElement("button"); b.textContent = POSES[name].label; b.dataset.pose = name;
+  if (name === "standing") b.classList.add("on");
+  b.addEventListener("click", () => loadPose(name));
+  $("#gPoses").appendChild(b);
+});
+SKIN_TONES.forEach(t => {
+  const b = document.createElement("button"); b.style.background = t; b.title = t;
+  if (t === G.skin) b.classList.add("on");
+  b.setAttribute("aria-label", "Skin tone " + t);
+  b.addEventListener("click", () => { G.skin = t; $$("#gSkin button").forEach(x => x.classList.toggle("on", x === b)); renderGesture(); });
+  $("#gSkin").appendChild(b);
+});
+colorRow($("#gHairColorRow"), { id:"gHairColor", label:"Hair colour", value:G.hairColor, oninput: v => { G.hairColor = v; renderGesture(); } });
+colorRow($("#gTopColorRow"), { id:"gTopColor", label:"Top colour", value:G.topColor, oninput: v => { G.topColor = v; renderGesture(); } });
+colorRow($("#gBottomColorRow"), { id:"gBottomColor", label:"Bottom colour", value:G.bottomColor, oninput: v => { G.bottomColor = v; renderGesture(); } });
+$("#gHairStyle").addEventListener("change", e => { G.hairStyle = e.target.value; renderGesture(); });
+$("#gHairTexture").addEventListener("change", e => { G.hairTexture = e.target.value; renderGesture(); });
+$("#gTop").addEventListener("change", e => { G.top = e.target.value; renderGesture(); });
+$("#gBottom").addEventListener("change", e => { G.bottom = e.target.value; renderGesture(); });
+$("#gHat").addEventListener("change", e => { G.hat = e.target.value; renderGesture(); });
+$("#gGlasses").addEventListener("change", e => { G.glasses = e.target.checked; renderGesture(); });
+$("#gScarf").addEventListener("change", e => { G.scarf = e.target.checked; renderGesture(); });
+$("#gShoes").addEventListener("change", e => { G.shoes = e.target.checked; renderGesture(); });
+$("#gBag").addEventListener("change", e => { G.bag = e.target.checked; renderGesture(); });
+$("#gGestureLines").addEventListener("change", e => { G.gestureLines = e.target.checked; renderGesture(); });
+$("#gShowJoints").addEventListener("change", e => { G.showJoints = e.target.checked; renderGesture(); });
+$$("#gFormSeg button").forEach(b => b.addEventListener("click", () => {
+  G.form = b.dataset.form;
+  $$("#gFormSeg button").forEach(x => x.classList.toggle("on", x === b));
+  G.J = computeJoints(POSES[G.poseName].j, G.props); renderGesture();
+}));
+$$("#gModeSeg button").forEach(b => b.addEventListener("click", () => {
+  G.mode = b.dataset.mode;
+  $$("#gModeSeg button").forEach(x => x.classList.toggle("on", x === b));
+  renderGesture();
+}));
+[["dir","Light direction",0,360, v => Math.round(v) + "°"],["elev","Light angle (height)",0,90, v => Math.round(v) + "°"],
+ ["contrast","Contrast",0,100, v => Math.round(v) + "%"],["bright","Brightness",-60,60, v => (v > 0 ? "+" : "") + Math.round(v)]].forEach(([key, label, mn, mx, fmt]) => {
+  sliderRow($("#gLightSliders"), { id:"gl-"+key, label, min:mn, max:mx, step:1, value:G.light[key], fmt,
+    oninput: v => { G.light[key] = v; renderGesture(); } });
+});
+/* sketch layer */
+const skCanvas = $("#sketchCanvas"), skCtx = skCanvas.getContext("2d");
+let skDrawing = false, skLast = null;
+function sizeSketch(){
+  const r = $("#gestureStage").getBoundingClientRect();
+  const old = document.createElement("canvas"); old.width = skCanvas.width; old.height = skCanvas.height;
+  if (old.width) old.getContext("2d").drawImage(skCanvas, 0, 0);
+  const dpr = window.devicePixelRatio || 1;
+  skCanvas.width = Math.max(1, r.width * dpr); skCanvas.height = Math.max(1, r.height * dpr);
+  skCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (old.width) skCtx.drawImage(old, 0, 0, r.width, r.height);
+}
+function skPos(e){ const r = skCanvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+skCanvas.addEventListener("pointerdown", e => { skDrawing = true; skLast = skPos(e); skCanvas.setPointerCapture(e.pointerId); e.preventDefault(); });
+skCanvas.addEventListener("pointermove", e => {
+  if (!skDrawing) return;
+  const p = skPos(e);
+  skCtx.strokeStyle = G.brush.color; skCtx.lineWidth = G.brush.size; skCtx.lineCap = "round"; skCtx.lineJoin = "round";
+  skCtx.beginPath(); skCtx.moveTo(skLast[0], skLast[1]); skCtx.lineTo(p[0], p[1]); skCtx.stroke();
+  skLast = p;
+});
+skCanvas.addEventListener("pointerup", () => { skDrawing = false; });
+skCanvas.addEventListener("pointercancel", () => { skDrawing = false; });
+$("#gSketch").addEventListener("change", e => {
+  skCanvas.hidden = !e.target.checked;
+  $("#gSketchTools").hidden = !e.target.checked;
+  if (e.target.checked) sizeSketch();
+});
+window.addEventListener("resize", () => { if (!skCanvas.hidden) sizeSketch(); });
+sliderRow($("#gBrushSliders"), { id:"gBrushSize", label:"Brush size", min:1, max:24, step:1, value:G.brush.size, fmt: v => Math.round(v) + "px", oninput: v => { G.brush.size = v; } });
+colorRow($("#gBrushSliders"), { id:"gBrushColor", label:"Brush colour", value:G.brush.color, oninput: v => { G.brush.color = v; } });
+$("#gClearSketch").addEventListener("click", () => skCtx.clearRect(0, 0, skCanvas.width, skCanvas.height));
+/* stage buttons */
+$("#gRandom").addEventListener("click", () => {
+  const names = Object.keys(POSES);
+  loadPose(names[Math.floor(Math.random() * names.length)]);
+});
+$("#gFlip").addEventListener("click", () => {
+  const swap = { L:"R", R:"L" };
+  const nJ = {};
+  for (const k in G.J){
+    let nk = k;
+    if (/L$/.test(k)) nk = k.slice(0, -1) + "R"; else if (/R$/.test(k)) nk = k.slice(0, -1) + "L";
+    nJ[nk] = [600 - G.J[k][0], G.J[k][1]];
+  }
+  G.J = nJ; renderGesture();
+});
+$("#gResetPose").addEventListener("click", () => loadPose(G.poseName));
+$("#gDownload").addEventListener("click", () => {
+  const clone = gSvg.cloneNode(true);
+  clone.setAttribute("width", 1800); clone.setAttribute("height", 1920);
+  clone.querySelectorAll(".joint").forEach(el => el.remove());
+  const str = new XMLSerializer().serializeToString(clone);
+  const url = URL.createObjectURL(new Blob([str], { type:"image/svg+xml;charset=utf-8" }));
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement("canvas"); cv.width = 1800; cv.height = 1920;
+    const ctx = cv.getContext("2d");
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.fillStyle = "#0e0e10"; ctx.fillRect(0, 0, 1800, 1920);
+    ctx.drawImage(img, 0, 0, 1800, 1920);
+    URL.revokeObjectURL(url);
+    if (!skCanvas.hidden) ctx.drawImage(skCanvas, 0, 0, 1800, 1920);
+    downloadURI(cv.toDataURL("image/png"), "gesture-pose.png");
+  };
+  img.src = url;
+});
+loadPose("standing");
+window.GestureStudio = { loadPose, randomPose: () => $("#gRandom").click() };
+
+
+/* ============================ PERSPECTIVE STUDIO ============================ */
+const pSvg = $("#perspSvg");
+pSvg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+const P = { mode:"2pt", vpL:{x:-220,y:300}, vpR:{x:1020,y:300}, vpT:{x:400,y:-320}, center:{x:400,y:300},
+  horizon:300, density:14, opacity:0.6, curve:0, weight:1.6, color:"#33566b", showBox:true, showHorizon:true, template:"Street Corner" };
+const TEMPLATES = [
+  { name:"One-Point Corridor", mode:"1pt", vp:{x:400,y:300}, horizon:300, density:18, curve:0 },
+  { name:"Interior Room", mode:"1pt", vp:{x:400,y:290}, horizon:290, density:12, curve:0 },
+  { name:"Railway Tracks", mode:"1pt", vp:{x:400,y:335}, horizon:335, density:22, curve:0 },
+  { name:"Grand Hall", mode:"1pt", vp:{x:400,y:265}, horizon:265, density:26, curve:0 },
+  { name:"Colonnade", mode:"1pt", vp:{x:315,y:300}, horizon:300, density:20, curve:0 },
+  { name:"Street Corner", mode:"2pt", vpL:{x:-220,y:300}, vpR:{x:1020,y:300}, horizon:300, density:14, curve:0 },
+  { name:"Cube Study", mode:"2pt", vpL:{x:110,y:300}, vpR:{x:690,y:300}, horizon:300, density:8, curve:0 },
+  { name:"Bridge Vista", mode:"2pt", vpL:{x:40,y:300}, vpR:{x:760,y:300}, horizon:300, density:16, curve:0 },
+  { name:"Staircase Ascent", mode:"2pt", vpL:{x:-140,y:255}, vpR:{x:940,y:255}, horizon:255, density:20, curve:0 },
+  { name:"Skyscraper 3-Point", mode:"3pt", vpL:{x:-260,y:470}, vpR:{x:1060,y:470}, vpT:{x:400,y:-300}, horizon:470, density:14, curve:0 },
+  { name:"Worm's-Eye Tower", mode:"3pt", vpL:{x:-40,y:520}, vpR:{x:840,y:520}, vpT:{x:400,y:-130}, horizon:520, density:12, curve:0 },
+  { name:"Aerial City Block", mode:"3pt", vpL:{x:-200,y:150}, vpR:{x:1000,y:150}, vpT:{x:400,y:920}, horizon:150, density:14, curve:0 },
+  { name:"Fisheye Dome", mode:"fisheye", density:10, curve:32 },
+  { name:"Fisheye Tunnel", mode:"fisheye", density:15, curve:-24 }
+];
+const pSliders = {};
+function pGuide(g, x1, y1, x2, y2){
+  const dx = x2-x1, dy = y2-y1, len = Math.hypot(dx, dy) || 1;
+  const off = (P.curve/50) * len * 0.13;
+  const mx = (x1+x2)/2 + (-dy/len)*off, my = (y1+y2)/2 + (dx/len)*off;
+  svgEl("path", { d:"M " + x1.toFixed(1) + " " + y1.toFixed(1) + " Q " + mx.toFixed(1) + " " + my.toFixed(1) + " " + x2.toFixed(1) + " " + y2.toFixed(1),
+    stroke:P.color, "stroke-width":P.weight, fill:"none", opacity:P.opacity, "stroke-linecap":"round" }, g);
+}
+function renderPersp(){
+  pSvg.innerHTML = "";
+  const defs = svgEl("defs", {}, pSvg);
+  const clip = svgEl("clipPath", { id:"sheetClip" }, defs);
+  svgEl("rect", { x:0, y:0, width:800, height:600 }, clip);
+  const pg = svgEl("linearGradient", { id:"pPaper", x1:0, y1:0, x2:1, y2:1 }, defs);
+  [[0, "#fcf8ee"],[0.5, "#f5f0e1"],[1, "#e9dfc6"]].forEach(([o, col]) => svgEl("stop", { offset:o, "stop-color":col }, pg));
+  svgEl("rect", { x:0, y:0, width:800, height:600, fill:"url(#pPaper)", stroke:"#3a3d44", "stroke-width":1.5 }, pSvg);
+  const g = svgEl("g", { "clip-path":"url(#sheetClip)" }, pSvg);
+  const n = Math.round(P.density);
+  if (P.mode === "1pt"){
+    const v = P.vpL;
+    for (let i = 0; i <= n; i++){
+      const t = i / n;
+      pGuide(g, v.x, v.y, 800*t, 0); pGuide(g, v.x, v.y, 800*t, 600);
+      pGuide(g, v.x, v.y, 0, 600*t); pGuide(g, v.x, v.y, 800, 600*t);
+    }
+    const frames = Math.max(3, Math.round(n/3));
+    for (let i = 1; i <= frames; i++){
+      const f = Math.pow(i/(frames+1), 1.35);
+      const x0 = 0 + (v.x-0)*f, y0 = 0 + (v.y-0)*f, x1 = 800 + (v.x-800)*f, y1 = 600 + (v.y-600)*f;
+      svgEl("path", { d:"M " + x0 + " " + y0 + " L " + x1 + " " + y0 + " L " + x1 + " " + y1 + " L " + x0 + " " + y1 + " Z",
+        stroke:P.color, "stroke-width":P.weight, fill:"none", opacity:P.opacity }, g);
+    }
+  } else if (P.mode === "2pt" || P.mode === "3pt"){
+    for (let i = 0; i <= n; i++){
+      const t = i / n;
+      pGuide(g, P.vpL.x, P.vpL.y, 800, 600*t);
+      pGuide(g, P.vpR.x, P.vpR.y, 0, 600*t);
+      if (i % 2 === 0){ pGuide(g, P.vpL.x, P.vpL.y, 800*t, 0); pGuide(g, P.vpL.x, P.vpL.y, 800*t, 600); }
+      if (i % 2 === 1){ pGuide(g, P.vpR.x, P.vpR.y, 800*t, 0); pGuide(g, P.vpR.x, P.vpR.y, 800*t, 600); }
+    }
+    for (let i = 1; i < n; i++){
+      const x = 800 * i / n;
+      svgEl("line", { x1:x, y1:0, x2:x, y2:600, stroke:P.color, "stroke-width":P.weight, opacity:P.opacity*0.8 }, g);
+    }
+    if (P.mode === "3pt"){
+      const edgeY = P.vpT.y < P.horizon ? 600 : 0;
+      for (let i = 0; i <= n; i++){
+        const t = i / n;
+        pGuide(g, P.vpT.x, P.vpT.y, 800*t, edgeY);
+        if (i % 2 === 0) pGuide(g, P.vpT.x, P.vpT.y, P.vpT.y < P.horizon ? 0 : 800, 600*t);
+      }
+    }
+  } else { /* fisheye */
+    const C = P.center;
+    for (let i = 1; i <= n; i++){
+      const r = (i / n) * 335;
+      svgEl("ellipse", { cx:C.x, cy:C.y, rx:r, ry:r*0.92, stroke:P.color, "stroke-width":P.weight, fill:"none", opacity:P.opacity }, g);
+    }
+    const spokes = 14 + n;
+    for (let k = 0; k < spokes; k++){
+      const a = k / spokes * Math.PI * 2;
+      const ex = C.x + Math.cos(a)*335, ey = C.y + Math.sin(a)*335*0.92;
+      const mx = (C.x+ex)/2 + (-Math.sin(a)) * P.curve * 2.1, my = (C.y+ey)/2 + Math.cos(a) * P.curve * 2.1;
+      svgEl("path", { d:"M " + C.x + " " + C.y + " Q " + mx.toFixed(1) + " " + my.toFixed(1) + " " + ex.toFixed(1) + " " + ey.toFixed(1),
+        stroke:P.color, "stroke-width":P.weight, fill:"none", opacity:P.opacity }, g);
+    }
+  }
+  /* reference cube */
+  if (P.showBox && P.mode !== "fisheye"){
+    const cube = svgEl("g", { stroke:"#20242a", "stroke-width":2.4, fill:"rgba(47,125,246,0.08)" }, pSvg);
+    if (P.mode === "1pt"){
+      const v = P.vpL, f = 0.45;
+      const bx = 320 + (v.x-320)*f*0.4, by = 220 + (v.y-220)*f*0.4, bw = 160*(1-f*0.55), bh = 160*(1-f*0.55);
+      svgEl("rect", { x:320, y:220, width:160, height:160, fill:"#d7e5f4" }, cube);
+      svgEl("rect", { x:bx, y:by, width:bw, height:bh, fill:"#aec9e8" }, cube);
+      [[320,220],[480,220],[320,380],[480,380]].forEach(([x,y], i) => {
+        const tx = i % 2 ? bx + bw : bx, ty = i < 2 ? by : by + bh;
+        svgEl("line", { x1:x, y1:y, x2:tx, y2:ty }, cube);
+      });
+    } else {
+      const top = [400, 222], bot = [400, 378];
+      const toward = (from, vp, d) => { const v = [vp.x-from[0], vp.y-from[1]]; const l = Math.hypot(v[0], v[1]) || 1; return [from[0] + v[0]/l*d, from[1] + v[1]/l*d]; };
+      const lt = toward(top, P.vpL, 148), lb = toward(bot, P.vpL, 148);
+      const rt = toward(top, P.vpR, 148), rb = toward(bot, P.vpR, 148);
+      if (P.mode === "3pt"){ const pull = (P.vpT.x - 400) * 0.07; lb[0] += pull; rb[0] += pull; }
+      const poly = pts => pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+      svgEl("polygon", { points: poly([top, lt, lb, bot]), fill:"#bcd4ee" }, cube);
+      svgEl("polygon", { points: poly([top, rt, rb, bot]), fill:"#8fb2dc" }, cube);
+      svgEl("line", { x1:top[0], y1:top[1], x2:bot[0], y2:bot[1] }, cube);
+    }
+  }
+  if (P.mode === "fisheye" && P.showBox){
+    svgEl("circle", { cx:P.center.x, cy:P.center.y, r:74, stroke:"#20242a", "stroke-width":2.4, fill:"#c9def3", "fill-opacity":0.55 }, pSvg);
+    svgEl("ellipse", { cx:P.center.x, cy:P.center.y, rx:74, ry:26, stroke:"#20242a", "stroke-width":1.8, fill:"none" }, pSvg);
+  }
+  /* horizon */
+  if (P.showHorizon && P.mode !== "fisheye"){
+    svgEl("line", { x1:-258, y1:P.horizon, x2:1058, y2:P.horizon, stroke:"#53b7e8", "stroke-width":1.6, "stroke-dasharray":"10 7", opacity:0.95 }, pSvg);
+    const t = svgEl("text", { x:6, y:P.horizon - 9, fill:"#2c6e96", "font-size":13, "font-weight":700, "letter-spacing":"0.08em" }, pSvg);
+    t.textContent = "HORIZON — EYE LEVEL";
+    const hr = svgEl("rect", { x:-258, y:P.horizon - 23, width:1316, height:46, fill:"none", "pointer-events":"all", "class":"vp-handle hitarea" }, pSvg);
+    hr.dataset.vp = "H"; hr.style.cursor = "ns-resize";
+  }
+  /* VP handles */
+  const handle = (p, key, label) => {
+    svgEl("circle", { cx:p.x, cy:p.y, r:19, fill:"#2f7df6", opacity:0.22, "pointer-events":"none" }, pSvg);
+    /* fat invisible hit circle — the visible 11-unit dot is ~10px on a phone */
+    const hit = svgEl("circle", { cx:p.x, cy:p.y, r:30, fill:"none", "pointer-events":"all", "class":"vp-handle hitarea" }, pSvg);
+    hit.dataset.vp = key;
+    svgEl("circle", { cx:p.x, cy:p.y, r:11, fill:"#2f7df6", stroke:"#fff", "stroke-width":2.2, "pointer-events":"none" }, pSvg);
+    const t = svgEl("text", { x:p.x, y:p.y + 30, fill:"#dfe3ea", "font-size":13.5, "font-weight":800, "text-anchor":"middle", "pointer-events":"none" }, pSvg);
+    t.textContent = label;
+  };
+  if (P.mode === "1pt") handle(P.vpL, "L", "VANISHING POINT");
+  if (P.mode === "2pt" || P.mode === "3pt"){ handle(P.vpL, "L", "VP · X"); handle(P.vpR, "R", "VP · Y"); }
+  if (P.mode === "3pt") handle(P.vpT, "T", "VP · Z");
+  if (P.mode === "fisheye") handle(P.center, "C", "CENTRE");
+}
+let pDrag = null;
+const pRenderQueued = frameThrottle(() => {
+  if (pSliders.horizon) pSliders.horizon.set(Math.max(0, Math.min(600, P.horizon)));
+  renderPersp();
+});
+pSvg.addEventListener("pointerdown", e => {
+  if (pDrag) return;
+  const t = e.target && e.target.closest ? e.target.closest(".vp-handle") : null;
+  if (!t || !t.dataset.vp) return;
+  pDrag = { key: t.dataset.vp, id: e.pointerId };
+  captureDrag(pSvg, e);
+  pSvg.classList.add("dragging");
+  e.preventDefault();
+});
+window.addEventListener("pointermove", e => {
+  if (!pDrag || e.pointerId !== pDrag.id) return;
+  const p = svgPoint(pSvg, e);
+  const key = pDrag.key;
+  if (key === "H"){
+    P.horizon = Math.max(-120, Math.min(720, p.y));
+    if (P.mode === "1pt") P.vpL.y = P.horizon; else { P.vpL.y = P.horizon; P.vpR.y = P.horizon; }
+  } else if (key === "L"){
+    P.vpL.x = p.x;
+    if (P.mode === "1pt"){ P.vpL.y = p.y; P.horizon = p.y; } else P.vpL.y = P.horizon;
+  } else if (key === "R"){ P.vpR.x = p.x; P.vpR.y = P.horizon; }
+  else if (key === "T"){ P.vpT.x = p.x; P.vpT.y = p.y; }
+  else if (key === "C"){ P.center.x = Math.max(60, Math.min(740, p.x)); P.center.y = Math.max(60, Math.min(540, p.y)); }
+  pRenderQueued();
+  if (e.cancelable) e.preventDefault();
+}, { passive:false });
+function pEndDrag(e){
+  if (!pDrag || (e && e.pointerId !== undefined && e.pointerId !== pDrag.id)) return;
+  releaseDrag(pSvg, pDrag.id);
+  pDrag = null;
+  pSvg.classList.remove("dragging");
+  if (pSliders.horizon) pSliders.horizon.set(Math.max(0, Math.min(600, P.horizon)));
+  renderPersp();
+}
+window.addEventListener("pointerup", pEndDrag);
+window.addEventListener("pointercancel", pEndDrag);
+function syncPerspModeSeg(){
+  $$("#pModeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === P.mode));
+}
+function applyTemplate(name){
+  const t = TEMPLATES.find(x => x.name === name);
+  if (!t) return;
+  P.template = name; P.mode = t.mode; P.curve = t.curve || 0;
+  if (t.vp) P.vpL = { x:t.vp.x, y:t.vp.y };
+  if (t.vpL) P.vpL = { x:t.vpL.x, y:t.vpL.y };
+  if (t.vpR) P.vpR = { x:t.vpR.x, y:t.vpR.y };
+  if (t.vpT) P.vpT = { x:t.vpT.x, y:t.vpT.y };
+  if (t.horizon !== undefined){ P.horizon = t.horizon; P.vpL.y = t.horizon; P.vpR.y = t.horizon; }
+  P.density = t.density;
+  pSliders.density.set(P.density); pSliders.curve.set(P.curve);
+  pSliders.horizon.set(Math.max(0, Math.min(600, P.horizon)));
+  $$("#pTemplates button").forEach(b => b.classList.toggle("on", b.dataset.tpl === name));
+  syncPerspModeSeg();
+  renderPersp();
+}
+TEMPLATES.forEach(t => {
+  const b = document.createElement("button"); b.textContent = t.name; b.dataset.tpl = t.name;
+  if (t.name === P.template) b.classList.add("on");
+  b.addEventListener("click", () => applyTemplate(t.name));
+  $("#pTemplates").appendChild(b);
+});
+$$("#pModeSeg button").forEach(b => b.addEventListener("click", () => {
+  P.mode = b.dataset.mode;
+  if (P.mode === "1pt"){ P.vpL = { x:400, y:P.horizon }; }
+  syncPerspModeSeg(); renderPersp();
+}));
+pSliders.horizon = sliderRow($("#pSliders"), { id:"pHorizon", label:"Horizon height (eye level)", min:0, max:600, step:1, value:P.horizon,
+  fmt: v => Math.round(v) + "px", oninput: v => { P.horizon = v; if (P.mode === "1pt") P.vpL.y = v; else { P.vpL.y = v; P.vpR.y = v; } renderPersp(); } });
+pSliders.density = sliderRow($("#pSliders"), { id:"pDensity", label:"Guide density", min:4, max:40, step:1, value:P.density,
+  fmt: v => Math.round(v) + " lines", oninput: v => { P.density = v; renderPersp(); } });
+pSliders.opacity = sliderRow($("#pSliders"), { id:"pOpacity", label:"Guide opacity", min:5, max:100, step:1, value:60,
+  fmt: v => Math.round(v) + "%", oninput: v => { P.opacity = v / 100; renderPersp(); } });
+pSliders.curve = sliderRow($("#pSliders"), { id:"pCurve", label:"Line curvature", min:-50, max:50, step:1, value:0,
+  fmt: v => (v > 0 ? "+" : "") + Math.round(v), oninput: v => { P.curve = v; renderPersp(); } });
+pSliders.weight = sliderRow($("#pSliders"), { id:"pWeight", label:"Line weight", min:0.5, max:4, step:0.25, value:P.weight,
+  fmt: v => v + "px", oninput: v => { P.weight = v; renderPersp(); } });
+pSliders.spread = sliderRow($("#pSliders"), { id:"pSpread", label:"Vanishing point spread (2 / 3-point)", min:240, max:1600, step:10, value:1240,
+  fmt: v => Math.round(v) + "px", oninput: v => { P.vpL.x = 400 - v/2; P.vpR.x = 400 + v/2; renderPersp(); } });
+pSliders.reach = sliderRow($("#pSliders"), { id:"pReach", label:"Vertical VP reach (3-point)", min:120, max:900, step:10, value:620,
+  fmt: v => Math.round(v) + "px", oninput: v => { P.vpT.y = P.vpT.y < P.horizon ? P.horizon - v : P.horizon + v; renderPersp(); } });
+colorRow($("#pColorRow"), { id:"pColor", label:"Guide colour", value:P.color, oninput: v => { P.color = v; renderPersp(); } });
+$("#pShowBox").addEventListener("change", e => { P.showBox = e.target.checked; renderPersp(); });
+$("#pShowHorizon").addEventListener("change", e => { P.showHorizon = e.target.checked; renderPersp(); });
+function perspPngData(w, h, cb){
+  const clone = pSvg.cloneNode(true);
+  clone.setAttribute("width", w); clone.setAttribute("height", h);
+  const str = new XMLSerializer().serializeToString(clone);
+  const url = URL.createObjectURL(new Blob([str], { type:"image/svg+xml;charset=utf-8" }));
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d");
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.fillStyle = "#0e0e10"; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    cb(cv.toDataURL("image/png"));
+  };
+  img.src = url;
+}
+$("#pSvg").addEventListener("click", () => {
+  const clone = pSvg.cloneNode(true);
+  clone.setAttribute("width", 1600); clone.setAttribute("height", 1200);
+  const str = new XMLSerializer().serializeToString(clone);
+  downloadURI(URL.createObjectURL(new Blob([str], { type:"image/svg+xml;charset=utf-8" })), "perspective-framework.svg");
+});
+$("#pPng").addEventListener("click", () => perspPngData(2400, 1800, uri => downloadURI(uri, "perspective-framework.png")));
+$("#pPrint").addEventListener("click", () => {
+  perspPngData(2400, 1800, uri => {
+    if (window.jspdf && window.jspdf.jsPDF){
+      const doc = new window.jspdf.jsPDF({ orientation:"landscape", unit:"mm", format:"a4" });
+      doc.addImage(uri, "PNG", 10, 10, 277, 227);
+      doc.save("perspective-framework.pdf");
+    } else {
+      downloadURI(uri, "perspective-framework.png");
+    }
+  });
+});
+renderPersp();
+window.PerspStudio = { applyTemplate };
+
+
+/* ============================ FACE STUDIO ============================ */
+const faceSvg = $("#faceSvg");
+faceSvg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+const FDEF = { faceWidth:62, faceLength:55, jawWidth:48, chinLength:50, cheek:55, forehead:55,
+  eyeSize:52, eyeShape:45, eyeSpacing:50, eyeHeight:0, eyeTilt:0, eyelid:68, iris:55,
+  browHeight:0, browAngle:0, browThick:50, browSpace:50,
+  noseWidth:48, noseLength:50, mouthWidth:52, mouthHeight:0, lipUpper:52, lipLower:58, mouthOpen:8, mouthCurve:6,
+  earSize:50, earHeight:0, freckles:0, blush:22, markX:70, markY:60, birthmark:0,
+  skin:"#f1c27d", hairStyle:"swept", hairColor:"#3a2415", beard:"none", teeth:false, tongue:false, beauty:false };
+let F = Object.assign({}, FDEF);
+let FGEO = { cheekW:100, faceH:200, topY:120, chinY:360, mouthY:330, jawW:70, cheekY:230 };
+function mulberry(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const frand = mulberry(1234); const FRECK = [];
+for (let i = 0; i < 40; i++){ const a = frand() * Math.PI * 2, rr = Math.sqrt(frand()); FRECK.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+function renderFace(){
+  const cx = 200;
+  const fw = 60 + F.faceWidth * 0.5;
+  const faceH = 148 + F.faceLength * 0.95;
+  const topY = 252 - faceH * 0.60;
+  const chinY = topY + faceH + F.chinLength * 0.32;
+  const foreW = fw * (0.8 + F.forehead * 0.0032);
+  const cheekW = fw * (0.88 + F.cheek * 0.0024);
+  const cheekY = topY + faceH * 0.47;
+  const jawW = Math.min(fw * (0.42 + F.jawWidth * 0.0052), cheekW * 0.98);
+  faceSvg.innerHTML = "";
+  const defs = svgEl("defs", {}, faceSvg);
+  const skin = F.skin, skinD = shade(skin, 0.8), skinDD = shade(skin, 0.62), lip = "#b0563f";
+  const sg = svgEl("radialGradient", { id:"fSkin", cx:0.5, cy:0.36, r:0.78 }, defs);
+  [[0, shade(skin, 1.07)],[0.55, skin],[1, shade(skin, 0.86)]].forEach(([o, col]) => svgEl("stop", { offset:o, "stop-color":col }, sg));
+  const ig2 = svgEl("radialGradient", { id:"fIris", cx:0.42, cy:0.38, r:0.75 }, defs);
+  [[0, "#a97a48"],[0.55, "#6b4a2f"],[1, "#3c2716"]].forEach(([o, col]) => svgEl("stop", { offset:o, "stop-color":col }, ig2));
+  const lipG = svgEl("linearGradient", { id:"fLip", x1:0, y1:0, x2:0, y2:1 }, defs);
+  [[0, shade(lip, 1.16)],[1, shade(lip, 0.9)]].forEach(([o, col]) => svgEl("stop", { offset:o, "stop-color":col }, lipG));
+  const fFilt = svgEl("filter", { id:"fSoft", x:"-40%", y:"-40%", width:"180%", height:"180%" }, defs);
+  svgEl("feGaussianBlur", { stdDeviation:3.2 }, fFilt);
+  const root = svgEl("g", {}, faceSvg);
+  svgEl("ellipse", { cx:cx, cy:chinY + 28, rx:cheekW*0.78, ry:15, fill:"#000", opacity:0.4, filter:"url(#fSoft)" }, root);
+
+  /* back hair */
+  if (F.hairStyle === "bob" || F.hairStyle === "long"){
+    const ext = F.hairStyle === "bob" ? 4 : 72;
+    svgEl("path", { d:"M " + (cx-cheekW-13) + " " + (topY+faceH*0.22) +
+      " C " + (cx-cheekW-16) + " " + (topY-18) + ", " + (cx+cheekW+16) + " " + (topY-18) + ", " + (cx+cheekW+13) + " " + (topY+faceH*0.22) +
+      " L " + (cx+cheekW+13) + " " + (chinY+ext) + " L " + (cx-cheekW-13) + " " + (chinY+ext) + " Z", fill:F.hairColor }, root);
+  }
+  /* ears */
+  const earY = topY + faceH * 0.47 + F.earHeight;
+  const earG = svgEl("g", { "class":"feat", "data-drag":"ears" }, root);
+  [-1, 1].forEach(s => {
+    svgEl("ellipse", { cx: cx + s*(cheekW-1), cy: earY, rx: 9 + F.earSize*0.13, ry: 15 + F.earSize*0.2, fill: skin, stroke: skinD, "stroke-width":1.6 }, earG);
+    svgEl("path", { d:"M " + (cx + s*(cheekW-1)) + " " + (earY-7) + " q " + (s*5) + " 7 0 14", stroke: skinDD, "stroke-width":1.6, fill:"none" }, earG);
+  });
+  /* face outline */
+  const faceD = "M " + cx + " " + topY +
+    " C " + (cx+foreW*0.92) + " " + (topY+faceH*0.08) + ", " + (cx+cheekW) + " " + (topY+faceH*0.28) + ", " + (cx+cheekW) + " " + cheekY +
+    " C " + (cx+cheekW) + " " + (topY+faceH*0.68) + ", " + (cx+jawW) + " " + (topY+faceH*0.79) + ", " + (cx+jawW*0.92) + " " + (chinY-faceH*0.10) +
+    " C " + (cx+jawW*0.58) + " " + (chinY+3) + ", " + (cx-jawW*0.58) + " " + (chinY+3) + ", " + (cx-jawW*0.92) + " " + (chinY-faceH*0.10) +
+    " C " + (cx-jawW) + " " + (topY+faceH*0.79) + ", " + (cx-cheekW) + " " + (topY+faceH*0.68) + ", " + (cx-cheekW) + " " + cheekY +
+    " C " + (cx-cheekW) + " " + (topY+faceH*0.28) + ", " + (cx-foreW*0.92) + " " + (topY+faceH*0.08) + ", " + cx + " " + topY + " Z";
+  svgEl("path", { d: faceD, fill: "url(#fSkin)", stroke: skinD, "stroke-width":2 }, root);
+  [-1, 1].forEach(s => svgEl("ellipse", { cx: cx + s*cheekW*0.80, cy: cheekY + faceH*0.16, rx:15, ry:30, fill: shade(skin, 0.88), opacity:0.35, filter:"url(#fSoft)" }, root));
+  svgEl("ellipse", { cx: cx, cy: topY + faceH*0.16, rx: foreW*0.5, ry: 16, fill:"#ffffff", opacity:0.10, filter:"url(#fSoft)" }, root);
+  /* birthmark */
+  if (F.birthmark > 0){
+    const bs = F.birthmark / 50, bx = cx - cheekW*0.52, by = topY + faceH*0.58;
+    svgEl("path", { d:"M " + bx + " " + (by-16*bs) + " q " + 14*bs + " " + (-6*bs) + " " + 17*bs + " " + 6*bs + " q " + 3*bs + " " + 13*bs + " " + (-7*bs) + " " + 17*bs +
+      " q " + (-12*bs) + " " + 5*bs + " " + (-18*bs) + " " + (-3*bs) + " q " + (-7*bs) + " " + (-13*bs) + " " + 8*bs + " " + (-20*bs) + " Z", fill:"#9c4a3c", opacity:0.32 }, root);
+  }
+  /* blush + freckles */
+  if (F.blush > 0) [-1, 1].forEach(s => svgEl("ellipse", { cx: cx + s*cheekW*0.6, cy: topY + faceH*0.60, rx:16, ry:8.5, fill:"#e2705a", opacity: F.blush*0.0045, filter:"url(#fSoft)" }, root));
+
+  /* derived feature geometry */
+  const eyeY = topY + faceH * 0.40 + F.eyeHeight;
+  const eyeW = 14 + F.eyeSize * 0.24;
+  const eyeH = eyeW * (0.30 + F.eyeShape * 0.0045) * (0.25 + (F.eyelid/100) * 0.95);
+  const eyeDX = 15 + F.eyeSpacing * 0.36 + eyeW * 0.4;
+  const noseTipY = eyeY + faceH * 0.16 + F.noseLength * 0.3;
+  const nw = 7 + F.noseWidth * 0.17;
+  const mouthY = noseTipY + faceH * 0.115 + F.mouthHeight;
+  const mw = 15 + F.mouthWidth * 0.44;
+  FGEO = { cheekW, faceH, topY, chinY, mouthY, jawW, cheekY };
+
+  if (F.freckles > 0){
+    const fg = svgEl("g", { fill:"#8a5a33", opacity:0.5 }, root);
+    for (let i = 0; i < Math.min(40, Math.round(F.freckles)); i++)
+      svgEl("circle", { cx: cx + FRECK[i][0]*cheekW*0.78, cy: noseTipY - 4 + FRECK[i][1]*20, r:1.4 }, fg);
+  }
+  /* beard base (under features) */
+  const beardD = "M " + (cx-cheekW*0.95) + " " + cheekY +
+    " C " + (cx-cheekW*0.9) + " " + (chinY-14) + ", " + (cx-jawW*0.55) + " " + chinY + ", " + cx + " " + chinY +
+    " C " + (cx+jawW*0.55) + " " + chinY + ", " + (cx+cheekW*0.9) + " " + (chinY-14) + ", " + (cx+cheekW*0.95) + " " + cheekY +
+    " L " + (cx+jawW*0.72) + " " + (mouthY+15) +
+    " C " + (cx+jawW*0.4) + " " + (mouthY+25) + ", " + (cx-jawW*0.4) + " " + (mouthY+25) + ", " + (cx-jawW*0.72) + " " + (mouthY+15) + " Z";
+  if (F.beard === "stubble") svgEl("path", { d: beardD, fill: F.hairColor, opacity:0.22 }, root);
+  if (F.beard === "full") svgEl("path", { d: beardD, fill: F.hairColor, opacity:0.92 }, root);
+  if (F.beard === "goatee") svgEl("ellipse", { cx:cx, cy:(mouthY+chinY)/2 + 8, rx:jawW*0.44, ry:(chinY-mouthY)*0.54, fill:F.hairColor, opacity:0.92 }, root);
+
+  /* nose */
+  svgEl("path", { d:"M " + (cx+nw*0.55) + " " + (eyeY + faceH*0.04) + " Q " + (cx+nw*0.85) + " " + (noseTipY-9) + " " + (cx+nw*0.45) + " " + (noseTipY-1), stroke: skinDD, "stroke-width":1.8, fill:"none", "stroke-linecap":"round", opacity:0.8 }, root);
+  svgEl("path", { d:"M " + (cx-nw) + " " + noseTipY + " Q " + cx + " " + (noseTipY+6.5) + " " + (cx+nw) + " " + noseTipY, stroke: skinDD, "stroke-width":2, fill:"none", "stroke-linecap":"round" }, root);
+  [-1, 1].forEach(s => svgEl("ellipse", { cx: cx + s*nw*0.52, cy: noseTipY - 1, rx:2.2, ry:1.5, fill: skinDD }, root));
+
+  /* mouth */
+  const curve = F.mouthCurve, cornerY = mouthY - curve * 0.17;
+  const ctrlY = mouthY - curve * 0.30 + (curve < 0 ? curve * 0.22 : 0);
+  const openH = F.mouthOpen * 0.42;
+  const mouthG = svgEl("g", { "class":"feat", "data-drag":"mouth" }, root);
+  if (openH > 2){
+    svgEl("path", { d:"M " + (cx-mw) + " " + cornerY + " Q " + cx + " " + (mouthY + openH + 4) + " " + (cx+mw) + " " + cornerY +
+      " Q " + cx + " " + (mouthY - openH*0.28) + " " + (cx-mw) + " " + cornerY + " Z", fill:"#71291f" }, mouthG);
+    if (F.teeth && openH > 6){
+      const th = Math.min(openH * 0.55, 13);
+      svgEl("path", { d:"M " + (cx-mw*0.84) + " " + (cornerY-1) + " Q " + cx + " " + (cornerY + th*0.5) + " " + (cx+mw*0.84) + " " + (cornerY-1) +
+        " L " + (cx+mw*0.84) + " " + (cornerY + th*0.55) + " Q " + cx + " " + (cornerY + th + 3) + " " + (cx-mw*0.84) + " " + (cornerY + th*0.55) + " Z",
+        fill:"#f8f4e9", stroke:"#cfc8b8", "stroke-width":0.8 }, mouthG);
+    }
+    if (F.tongue && openH > 6)
+      svgEl("ellipse", { cx:cx, cy: mouthY + openH*0.60, rx: mw*0.46, ry: openH*0.30, fill:"#d4695e" }, mouthG);
+  }
+  const upH = 3 + F.lipUpper * 0.15, lowH = 4 + F.lipLower * 0.16;
+  svgEl("path", { d:"M " + (cx-mw) + " " + cornerY + " Q " + cx + " " + (mouthY - upH*1.7 - curve*0.10) + " " + (cx+mw) + " " + cornerY +
+    " Q " + cx + " " + (ctrlY + openH*0.18 + 1) + " " + (cx-mw) + " " + cornerY + " Z", fill: "url(#fLip)" }, mouthG);
+  svgEl("path", { d:"M " + (cx-mw) + " " + cornerY + " Q " + cx + " " + (ctrlY + openH*0.18 + 1) + " " + (cx+mw) + " " + cornerY +
+    " Q " + cx + " " + (mouthY + openH*0.55 + lowH*1.6) + " " + (cx-mw) + " " + cornerY + " Z", fill: "url(#fLip)" }, mouthG);
+  if (F.beard === "mustache" || F.beard === "goatee")
+    svgEl("path", { d:"M " + (cx-mw*0.78) + " " + (mouthY-2) + " Q " + (cx-mw*0.3) + " " + (mouthY-12) + " " + cx + " " + (mouthY-4) +
+      " Q " + (cx+mw*0.3) + " " + (mouthY-12) + " " + (cx+mw*0.78) + " " + (mouthY-2) + " Q " + cx + " " + (mouthY+2.5) + " " + (cx-mw*0.78) + " " + (mouthY-2) + " Z", fill: F.hairColor }, root);
+
+  /* eyes */
+  const eyeG = svgEl("g", { "class":"feat", "data-drag":"eyes" }, root);
+  [-1, 1].forEach(s => {
+    const ex = cx + s * eyeDX;
+    const g1 = svgEl("g", { transform:"rotate(" + (-s * F.eyeTilt) + " " + ex + " " + eyeY + ")" }, eyeG);
+    const almond = "M " + (ex-eyeW) + " " + eyeY + " C " + (ex-eyeW*0.4) + " " + (eyeY-eyeH*1.7) + ", " + (ex+eyeW*0.4) + " " + (eyeY-eyeH*1.7) + ", " + (ex+eyeW) + " " + eyeY +
+      " C " + (ex+eyeW*0.4) + " " + (eyeY+eyeH*0.85) + ", " + (ex-eyeW*0.4) + " " + (eyeY+eyeH*0.85) + ", " + (ex-eyeW) + " " + eyeY + " Z";
+    const cp = svgEl("clipPath", { id:"eyeClip" + (s < 0 ? "L" : "R") }, defs);
+    svgEl("path", { d: almond }, cp);
+    svgEl("path", { d: almond, fill:"#fdfcf9", stroke:"#33302c", "stroke-width":1.6 }, g1);
+    const irisG = svgEl("g", { "clip-path":"url(#eyeClip" + (s < 0 ? "L" : "R") + ")" }, g1);
+    const ir = eyeH * (0.85 + F.iris * 0.004);
+    svgEl("circle", { cx:ex, cy:eyeY, r:ir, fill:"url(#fIris)" }, irisG);
+    svgEl("circle", { cx:ex, cy:eyeY, r:ir*0.48, fill:"#191512" }, irisG);
+    svgEl("circle", { cx:ex + ir*0.3, cy:eyeY - ir*0.3, r:ir*0.2, fill:"#fff" }, irisG);
+    svgEl("circle", { cx:ex - ir*0.28, cy:eyeY + ir*0.30, r:ir*0.10, fill:"#fff", opacity:0.75 }, irisG);
+    svgEl("path", { d:"M " + (ex-eyeW) + " " + eyeY + " C " + (ex-eyeW*0.4) + " " + (eyeY-eyeH*1.7) + ", " + (ex+eyeW*0.4) + " " + (eyeY-eyeH*1.7) + ", " + (ex+eyeW) + " " + eyeY, stroke:"#26221e", "stroke-width":2.6, fill:"none", "stroke-linecap":"round" }, g1);
+  });
+  /* brows */
+  const browG = svgEl("g", { "class":"feat", "data-drag":"brows" }, root);
+  [-1, 1].forEach(s => {
+    const browY = eyeY - eyeH * 1.7 - 13 - F.browHeight;
+    const ix = cx + s * (eyeDX - eyeW * 0.78 - F.browSpace * 0.06), iy = browY + F.browAngle * 0.30;
+    const ox = cx + s * (eyeDX + eyeW * 0.88), oy = browY - F.browAngle * 0.06;
+    svgEl("path", { d:"M " + ix + " " + iy + " Q " + ((ix+ox)/2) + " " + (browY - 7) + " " + ox + " " + oy,
+      stroke: shade(F.hairColor, 0.85), "stroke-width": 3 + F.browThick * 0.1, fill:"none", "stroke-linecap":"round" }, browG);
+  });
+  /* front hair */
+  if (F.hairStyle === "swept" || F.hairStyle === "bob" || F.hairStyle === "long" || F.hairStyle === "bun"){
+    const dip = F.hairStyle === "swept" ? 0.34 : 0.17;
+    svgEl("path", { d:"M " + (cx-cheekW-5) + " " + (topY+faceH*0.30) +
+      " C " + (cx-cheekW-7) + " " + (topY-faceH*0.07) + ", " + (cx+cheekW+7) + " " + (topY-faceH*0.07) + ", " + (cx+cheekW+5) + " " + (topY+faceH*0.30) +
+      " C " + (cx+cheekW*0.30) + " " + (topY+faceH*0.10) + ", " + (cx-cheekW*0.20) + " " + (topY+faceH*dip) + ", " + (cx-cheekW-5) + " " + (topY+faceH*0.30) + " Z", fill: F.hairColor }, root);
+    if (F.hairStyle === "bun") svgEl("circle", { cx:cx, cy:topY-13, r:15, fill:F.hairColor }, root);
+  }
+  if (["swept","bob","long","bun"].includes(F.hairStyle))
+    svgEl("path", { d:"M " + (cx - cheekW*0.55) + " " + (topY + faceH*0.02) + " Q " + (cx - cheekW*0.1) + " " + (topY - faceH*0.075) + " " + (cx + cheekW*0.42) + " " + (topY + faceH*0.005), stroke: shade(F.hairColor, 1.8), "stroke-width":4, fill:"none", "stroke-linecap":"round", opacity:0.5 }, root);
+  if (F.hairStyle === "curly"){
+    for (let a = 175; a >= 5; a -= 19){
+      const rad = a * Math.PI / 180;
+      svgEl("circle", { cx: cx + Math.cos(rad) * cheekW * 0.97, cy: topY + faceH * 0.10 - Math.sin(rad) * faceH * 0.13, r: 12 + (a % 3) * 2.5, fill: F.hairColor }, root);
+    }
+  }
+  if (F.hairStyle === "mohawk")
+    svgEl("path", { d:"M " + (cx-11) + " " + (topY+faceH*0.16) + " Q " + (cx-13) + " " + (topY-48) + " " + cx + " " + (topY-52) +
+      " Q " + (cx+13) + " " + (topY-48) + " " + (cx+11) + " " + (topY+faceH*0.16) + " Q " + cx + " " + (topY+faceH*0.02) + " Z", fill: F.hairColor }, root);
+  /* beauty mark */
+  if (F.beauty){
+    const mx = cx + (F.markX - 50) / 50 * cheekW * 0.88, my = topY + (F.markY / 100) * faceH * 0.92;
+    svgEl("circle", { cx:mx, cy:my, r:3.4, fill:"#2e2019", "pointer-events":"none" }, root);
+  }
+  /* Touch hit layer — on top of everything, invisible. The painted features
+     alone are only a few px wide on a phone (the beauty mark is 3.4 units),
+     so fingers missed them and drags seemed to stick. These fat shapes give
+     every draggable feature a ~44px target; the art underneath is untouched. */
+  const hitG = svgEl("g", {}, root);
+  const hitAttrs = { fill:"none", "pointer-events":"all", "class":"hitarea" };
+  [-1, 1].forEach(s => {
+    const earHit = svgEl("ellipse", Object.assign({ cx: cx + s*(cheekW-1), cy: earY, rx: 26 + F.earSize*0.13, ry: 30 + F.earSize*0.2 }, hitAttrs), hitG);
+    earHit.dataset.drag = "ears";
+    const eyeHit = svgEl("ellipse", Object.assign({ cx: cx + s*eyeDX, cy: eyeY, rx: eyeW + 15, ry: eyeH + 17 }, hitAttrs), hitG);
+    eyeHit.dataset.drag = "eyes";
+  });
+  const browHit = svgEl("rect", Object.assign({ x: cx - eyeDX - eyeW - 13, y: eyeY - eyeH*1.7 - 13 - F.browHeight - 19,
+    width: (eyeDX + eyeW + 13) * 2, height: 40, rx: 12 }, hitAttrs), hitG);
+  browHit.dataset.drag = "brows";
+  const mouthHit = svgEl("ellipse", Object.assign({ cx: cx, cy: mouthY, rx: mw + 16, ry: 25 }, hitAttrs), hitG);
+  mouthHit.dataset.drag = "mouth";
+  if (F.beauty){
+    const mx = cx + (F.markX - 50) / 50 * cheekW * 0.88, my = topY + (F.markY / 100) * faceH * 0.92;
+    const markHit = svgEl("circle", Object.assign({ cx: mx, cy: my, r: 19 }, hitAttrs), hitG);
+    markHit.dataset.drag = "mark";
+  }
+}
+/* face sliders */
+const FS = {};
+function fSlider(container, key, label, min, max, step){
+  FS[key] = sliderRow(container, { id:"f-"+key, label, min, max, step: step || 1, value: F[key],
+    fmt: v => Math.round(v), oninput: v => { F[key] = v; renderFace(); } });
+}
+[["faceWidth","Face width"],["faceLength","Face length"],["jawWidth","Jaw width"],["chinLength","Chin length"],["cheek","Cheekbones"],["forehead","Forehead width"]]
+  .forEach(([k, l]) => fSlider($("#fStructSliders"), k, l, 0, 100));
+[["eyeSize","Eye size",0,100],["eyeShape","Eye shape — roundness",0,100],["eyeSpacing","Eye spacing",0,100],["eyeHeight","Eye height",-30,30],
+ ["eyeTilt","Eye tilt",-30,30],["eyelid","Eyelid openness",0,100],["iris","Iris size",0,100],
+ ["browHeight","Brow height",-30,30],["browAngle","Brow angle — inner ends",-50,50],["browThick","Brow thickness",0,100],["browSpace","Brow spacing",0,100]]
+  .forEach(([k, l, mn, mx]) => fSlider($("#fEyeSliders"), k, l, mn, mx));
+[["noseWidth","Nose width",0,100],["noseLength","Nose length",0,100],["mouthWidth","Mouth width",0,100],["mouthHeight","Mouth height",-24,24],
+ ["lipUpper","Upper lip fullness",0,100],["lipLower","Lower lip fullness",0,100],["mouthOpen","Mouth openness",0,100],["mouthCurve","Smile ↔ frown",-60,60],
+ ["earSize","Ear size",0,100],["earHeight","Ear height",-24,24]]
+  .forEach(([k, l, mn, mx]) => fSlider($("#fMouthSliders"), k, l, mn, mx));
+[["freckles","Freckles",0,40],["blush","Blush",0,100],["markX","Beauty mark — across",0,100],["markY","Beauty mark — down",0,100],["birthmark","Birthmark size (0 = none)",0,100]]
+  .forEach(([k, l, mn, mx]) => fSlider($("#fMarkSliders"), k, l, mn, mx));
+function syncFaceSliders(){ for (const k in FS) FS[k].set(F[k]); }
+SKIN_TONES.forEach(t => {
+  const b = document.createElement("button"); b.style.background = t; b.title = t;
+  if (t === F.skin) b.classList.add("on");
+  b.setAttribute("aria-label", "Skin tone " + t);
+  b.addEventListener("click", () => { F.skin = t; $$("#fSkin button").forEach(x => x.classList.toggle("on", x === b)); renderFace(); });
+  $("#fSkin").appendChild(b);
+});
+colorRow($("#fHairColorRow"), { id:"fHairColor", label:"Hair colour", value:F.hairColor, oninput: v => { F.hairColor = v; renderFace(); } });
+$("#fHairStyle").addEventListener("change", e => { F.hairStyle = e.target.value; renderFace(); });
+$("#fBeard").addEventListener("change", e => { F.beard = e.target.value; renderFace(); });
+$("#fTeeth").addEventListener("change", e => { F.teeth = e.target.checked; renderFace(); });
+$("#fTongue").addEventListener("change", e => { F.tongue = e.target.checked; renderFace(); });
+$("#fBeauty").addEventListener("change", e => { F.beauty = e.target.checked; renderFace(); });
+/* expressions */
+const EXPRESSIONS = {
+  "Neutral":{ browAngle:0, browHeight:0, eyelid:68, mouthCurve:2, mouthOpen:6, eyeTilt:0, teeth:false },
+  "Subtle Smile":{ browAngle:-2, browHeight:2, eyelid:58, mouthCurve:18, mouthOpen:8, eyeTilt:0, teeth:false },
+  "Joy":{ browAngle:-4, browHeight:6, eyelid:55, mouthCurve:42, mouthOpen:26, eyeTilt:0, teeth:true },
+  "Laughter":{ browAngle:-6, browHeight:10, eyelid:32, mouthCurve:55, mouthOpen:62, eyeTilt:0, teeth:true },
+  "Sadness":{ browAngle:-34, browHeight:8, eyelid:45, mouthCurve:-30, mouthOpen:10, eyeTilt:0, teeth:false },
+  "Anger":{ browAngle:38, browHeight:-12, eyelid:78, mouthCurve:-12, mouthOpen:18, eyeTilt:10, teeth:true },
+  "Surprise":{ browAngle:-8, browHeight:22, eyelid:100, mouthCurve:0, mouthOpen:55, eyeTilt:0, eyeSize:60, teeth:false },
+  "Fear":{ browAngle:-20, browHeight:18, eyelid:95, mouthCurve:-14, mouthOpen:34, eyeTilt:0, teeth:false },
+  "Disgust":{ browAngle:18, browHeight:-6, eyelid:48, mouthCurve:-22, mouthOpen:20, eyeTilt:0, noseWidth:62, teeth:false },
+  "Smirk":{ browAngle:8, browHeight:-2, eyelid:55, mouthCurve:22, mouthOpen:6, eyeTilt:4, teeth:false },
+  "Sleepy":{ browAngle:0, browHeight:-4, eyelid:16, mouthCurve:2, mouthOpen:22, eyeTilt:0, teeth:false },
+  "Determined":{ browAngle:24, browHeight:-8, eyelid:72, mouthCurve:-4, mouthOpen:8, eyeTilt:6, teeth:false }
+};
+function applyExpression(name){
+  const p = EXPRESSIONS[name];
+  if (!p) return;
+  Object.assign(F, p);
+  $("#fTeeth").checked = !!F.teeth;
+  $$("#fExpressions button").forEach(b => b.classList.toggle("on", b.dataset.expr === name));
+  syncFaceSliders(); renderFace();
+}
+Object.keys(EXPRESSIONS).forEach(name => {
+  const b = document.createElement("button"); b.textContent = name; b.dataset.expr = name;
+  if (name === "Neutral") b.classList.add("on");
+  b.addEventListener("click", () => applyExpression(name));
+  $("#fExpressions").appendChild(b);
+});
+/* face dragging */
+let fDrag = null;
+const fRenderQueued = frameThrottle(() => { syncFaceSliders(); renderFace(); });
+faceSvg.addEventListener("pointerdown", e => {
+  if (fDrag) return;
+  const t = e.target && e.target.closest ? e.target.closest("[data-drag]") : null;
+  if (!t) return;
+  const start = svgPoint(faceSvg, e);
+  fDrag = { type: t.dataset.drag, id: e.pointerId, start, side: start.x >= 200 ? 1 : -1,
+    vals: { eyeHeight:F.eyeHeight, eyeSpacing:F.eyeSpacing, browHeight:F.browHeight, mouthHeight:F.mouthHeight,
+            mouthWidth:F.mouthWidth, earHeight:F.earHeight, markX:F.markX, markY:F.markY } };
+  captureDrag(faceSvg, e);
+  faceSvg.classList.add("dragging");
+  e.preventDefault();
+});
+window.addEventListener("pointermove", e => {
+  if (!fDrag || e.pointerId !== fDrag.id) return;
+  const p = svgPoint(faceSvg, e);
+  const dx = p.x - fDrag.start.x, dy = p.y - fDrag.start.y, v = fDrag.vals;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  if (fDrag.type === "eyes"){ F.eyeHeight = clamp(v.eyeHeight + dy * 0.8, -30, 30); F.eyeSpacing = clamp(v.eyeSpacing + dx * fDrag.side * 0.55, 0, 100); }
+  if (fDrag.type === "brows"){ F.browHeight = clamp(v.browHeight - dy * 0.8, -30, 30); }
+  if (fDrag.type === "mouth"){ F.mouthHeight = clamp(v.mouthHeight + dy * 0.7, -24, 24); F.mouthWidth = clamp(v.mouthWidth + dx * fDrag.side * 0.55, 0, 100); }
+  if (fDrag.type === "ears"){ F.earHeight = clamp(v.earHeight + dy * 0.8, -24, 24); }
+  if (fDrag.type === "mark"){ F.markX = clamp(v.markX + dx * 50 / (FGEO.cheekW * 0.88), 0, 100); F.markY = clamp(v.markY + dy * 100 / (FGEO.faceH * 0.92), 0, 100); }
+  fRenderQueued();
+  if (e.cancelable) e.preventDefault();
+}, { passive:false });
+function fEndDrag(e){
+  if (!fDrag || (e && e.pointerId !== undefined && e.pointerId !== fDrag.id)) return;
+  releaseDrag(faceSvg, fDrag.id);
+  fDrag = null;
+  faceSvg.classList.remove("dragging");
+  syncFaceSliders(); renderFace();
+}
+window.addEventListener("pointerup", fEndDrag);
+window.addEventListener("pointercancel", fEndDrag);
+$("#fRandom").addEventListener("click", () => {
+  const names = Object.keys(EXPRESSIONS);
+  applyExpression(names[Math.floor(Math.random() * names.length)]);
+  const jitter = (k, amt, mn, mx) => { F[k] = Math.max(mn, Math.min(mx, F[k] + (Math.random() * 2 - 1) * amt)); };
+  jitter("faceWidth", 14, 0, 100); jitter("jawWidth", 14, 0, 100); jitter("cheek", 12, 0, 100);
+  jitter("eyeSize", 12, 0, 100); jitter("noseWidth", 14, 0, 100); jitter("earSize", 16, 0, 100);
+  F.freckles = Math.random() < 0.4 ? Math.floor(Math.random() * 26) : 0;
+  syncFaceSliders(); renderFace();
+});
+$("#fReset").addEventListener("click", () => {
+  F = Object.assign({}, FDEF);
+  $("#fHairStyle").value = F.hairStyle; $("#fBeard").value = F.beard;
+  $("#fTeeth").checked = false; $("#fTongue").checked = false; $("#fBeauty").checked = false;
+  $$("#fSkin button").forEach((x, i) => x.classList.toggle("on", SKIN_TONES[i] === F.skin));
+  $$("#fExpressions button").forEach(b => b.classList.toggle("on", b.dataset.expr === "Neutral"));
+  syncFaceSliders(); renderFace();
+});
+$("#fDownload").addEventListener("click", () => svgToPng(faceSvg, "expression-forge.png", 1200, 1410, "#0e0e10"));
+renderFace();
+window.FaceStudio = { applyExpression };
+
+/* ============================ TECHNIQUE WIRING ============================ */
+function goTab(name){ $("#tab-" + name).click(); }
+$$("[data-goto-pose]").forEach(b => b.addEventListener("click", () => { GestureStudio.loadPose(b.dataset.gotoPose); goTab("gesture"); }));
+$$("[data-goto-template]").forEach(b => b.addEventListener("click", () => { PerspStudio.applyTemplate(b.dataset.gotoTemplate); goTab("perspective"); }));
+$$("[data-goto-expr]").forEach(b => b.addEventListener("click", () => { FaceStudio.applyExpression(b.dataset.gotoExpr); goTab("face"); }));
+let drillTimer = null, drillRemain = 0, drillCount = 0;
+function drillStatus(){
+  $("#drillStatus").textContent = drillTimer
+    ? "Pose " + drillCount + " — " + drillRemain + "s left. Eyes on the line of action!"
+    : (drillCount ? "Drill stopped — " + drillCount + " pose" + (drillCount === 1 ? "" : "s") + " drawn. Shake it out." : "Ready when you are.");
+}
+$("#drillStart").addEventListener("click", () => {
+  if (drillTimer) clearInterval(drillTimer);
+  const secs = parseInt($("#drillSecs").value, 10);
+  drillCount = 0;
+  goTab("gesture");
+  const next = () => { GestureStudio.randomPose(); drillCount++; drillRemain = secs; drillStatus(); };
+  next();
+  drillTimer = setInterval(() => { drillRemain--; if (drillRemain <= 0) next(); else drillStatus(); }, 1000);
+  $("#drillStart").disabled = true; $("#drillStop").disabled = false;
+});
+$("#drillStop").addEventListener("click", () => {
+  clearInterval(drillTimer); drillTimer = null;
+  $("#drillStart").disabled = false; $("#drillStop").disabled = true;
+  drillStatus();
+});
+
+</script>
+<script>
+"use strict";
+/* ============================ COMIC HEAD LAB ============================ */
+const cSvg = $("#comicSvg");
+cSvg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+const CSHAPES = {
+  round:{ label:"Round balloon", rx:104, ry:116, topW:0.94, chinW:0.60, skew:0, flat:0 },
+  long:{ label:"Long & lean", rx:87, ry:133, topW:0.88, chinW:0.50, skew:0, flat:0 },
+  square:{ label:"Square jaw", rx:102, ry:112, topW:0.90, chinW:0.94, skew:0, flat:1 },
+  bean:{ label:"Lima bean", rx:103, ry:114, topW:0.90, chinW:0.62, skew:17, flat:0 },
+  pear:{ label:"Pear", rx:97, ry:120, topW:0.68, chinW:0.74, skew:0, flat:0 },
+  top:{ label:"Toy top", rx:105, ry:111, topW:0.56, chinW:0.88, skew:0, flat:1 }
+};
+const CEXPR = {
+  "Neutral":{ browAngle:0, browRaise:0, browAsym:0, pinch:0, eyeOpen:1.0, happy:false, mouth:"smile", mc:5, pitch:0, tilt:0 },
+  "Pleased":{ browAngle:-2, browRaise:3, browAsym:0, pinch:0, eyeOpen:0.8, happy:false, mouth:"smile", mc:15, pitch:2, tilt:-3 },
+  "Amused":{ browAngle:-4, browRaise:5, browAsym:9, pinch:0, eyeOpen:0.85, happy:false, mouth:"grin", mc:0, pitch:0, tilt:5 },
+  "Hilarious":{ browAngle:-6, browRaise:9, browAsym:0, pinch:0, eyeOpen:1, happy:true, mouth:"laugh", mc:0, pitch:-10, tilt:-5 },
+  "Sad":{ browAngle:-30, browRaise:5, browAsym:0, pinch:4, eyeOpen:0.6, happy:false, mouth:"frown", mc:-13, pitch:20, tilt:4 },
+  "Surprised":{ browAngle:-6, browRaise:17, browAsym:0, pinch:0, eyeOpen:1.22, happy:false, mouth:"o", mc:0, pitch:-12, tilt:0 },
+  "Frightened":{ browAngle:-18, browRaise:15, browAsym:0, pinch:10, eyeOpen:1.28, happy:false, mouth:"stretched", mc:0, pitch:-6, tilt:-4 },
+  "Displeased":{ browAngle:15, browRaise:-4, browAsym:0, pinch:2, eyeOpen:0.8, happy:false, mouth:"flat", mc:-3, pitch:4, tilt:6 },
+  "Grim":{ browAngle:27, browRaise:-6, browAsym:0, pinch:6, eyeOpen:0.9, happy:false, mouth:"grim", mc:0, pitch:9, tilt:0 },
+  "Angry":{ browAngle:40, browRaise:-8, browAsym:0, pinch:8, eyeOpen:1.02, happy:false, mouth:"frown", mc:-16, pitch:13, tilt:0 }
+};
+const CVIEWS = {
+  "Front":[0, 0, 0], "Three-quarter":[58, 4, 0], "Side":[96, 0, 0],
+  "Looking up":[8, -48, 0], "Looking down":[-8, 52, 0], "Cocked tilt":[24, 6, -15]
+};
+const CHDEF = { shape:"round", yaw:0, pitch:0, tilt:0, eyeLine:0, eyeSize:50, noseSize:50, mouthWidth:50,
+  expr:"Neutral", girl:false, hair:"swoop", hat:"none", hairColor:"#4a2c1a", skin:"#f1c27d", guides:true };
+let CH = Object.assign({}, CHDEF);
+
+function renderComic(){
+  const cx = 200, cy = 214;
+  const S = CSHAPES[CH.shape];
+  const rx = S.rx, ry = S.ry;
+  const t = CH.yaw / 100, p = CH.pitch / 100;
+  const ink = "#26221e";
+  const skin = CH.skin;
+  const E = CEXPR[CH.expr];
+  const wR = rx * (1 - 0.30 * Math.max(0, t) + 0.10 * Math.max(0, -t));
+  const wL = rx * (1 - 0.30 * Math.max(0, -t) + 0.10 * Math.max(0, t));
+  const topY = cy - ry, chinY = cy + ry;
+  const topX = cx - S.skew, chinX = cx + S.skew * 0.7;
+  const foreWR = wR * S.topW, foreWL = wL * S.topW;
+  const jawWR = wR * S.chinW, jawWL = wL * S.chinW;
+  const cheekY = cy + ry * 0.10;
+  const chinPad = S.flat ? -1 : 4;
+  /* feature anchors — everything rides the wrapping eye line */
+  const fy = p * 24;
+  const eyeY = cy - ry * 0.05 + CH.eyeLine * 0.55 + fy * 0.55;
+  const fcx = cx + t * rx * 0.38 + (chinX - topX) * 0.18;
+  const lineL = cx - wL * 0.995, lineR = cx + wR * 0.995, bowC = p * 26;
+  const curveYAt = x => { const u = (x - lineL) / (lineR - lineL); return eyeY + 4 * u * (1 - u) * bowC; };
+  const earY = eyeY + ry * 0.17;
+  const noseY = curveYAt(fcx) + ry * 0.30;
+  const mouthY = noseY + ry * 0.235 + p * 4;
+  const eyeW = 13 + CH.eyeSize * 0.20;
+  const eyeH = eyeW * 0.92 * E.eyeOpen;
+  const eyeDX = rx * 0.37;
+  const eyePos = s => {
+    const wf = 1 - 0.5 * Math.max(0, t * s) - 0.04 * Math.max(0, -t * s);
+    const ex = fcx + s * eyeDX * (1 - 0.45 * Math.max(0, t * s));
+    return { ex, ey: curveYAt(ex), w: eyeW * wf, h: eyeH * (0.55 + 0.45 * wf) };
+  };
+
+  cSvg.innerHTML = "";
+  const defs = svgEl("defs", {}, cSvg);
+  const cg = svgEl("linearGradient", { id:"cSkin", x1:0, y1:0, x2:0.7, y2:1 }, defs);
+  [[0, shade(skin, 1.08)],[0.55, skin],[1, shade(skin, 0.88)]].forEach(([o, col]) => svgEl("stop", { offset:o, "stop-color":col }, cg));
+  const cf = svgEl("filter", { id:"cSoft", x:"-40%", y:"-40%", width:"180%", height:"180%" }, defs);
+  svgEl("feGaussianBlur", { stdDeviation:5 }, cf);
+  const root = svgEl("g", {}, cSvg);
+  /* neck & shoulders — these stay put while the head rolls */
+  svgEl("path", { d:"M " + (chinX - 17) + " " + (chinY - 16) + " L " + (chinX + 17) + " " + (chinY - 16) + " L " + (chinX + 21) + " " + (chinY + 22) + " L " + (chinX - 21) + " " + (chinY + 22) + " Z", fill: skin, stroke: ink, "stroke-width":2.5 }, root);
+  svgEl("path", { d:"M " + (chinX - 17) + " " + (chinY - 16) + " L " + (chinX + 17) + " " + (chinY - 16) + " L " + (chinX + 18) + " " + (chinY - 2) + " Q " + chinX + " " + (chinY + 4) + " " + (chinX - 18) + " " + (chinY - 2) + " Z", fill:"#000000", opacity:0.16 }, root);
+  svgEl("path", { d:"M " + (cx - 88) + " 470 C " + (cx - 82) + " " + (chinY + 36) + ", " + (chinX - 26) + " " + (chinY + 25) + ", " + (chinX - 16) + " " + (chinY + 21) +
+    " L " + (chinX + 16) + " " + (chinY + 21) + " C " + (chinX + 26) + " " + (chinY + 25) + ", " + (cx + 82) + " " + (chinY + 36) + ", " + (cx + 88) + " 470 Z", fill:"#3f6d8e", stroke: ink, "stroke-width":2.5 }, root);
+  svgEl("path", { d:"M " + (chinX + 16) + " " + (chinY + 21) + " C " + (chinX + 26) + " " + (chinY + 25) + ", " + (cx + 82) + " " + (chinY + 36) + ", " + (cx + 88) + " 470 L " + (chinX + 36) + " 470 Z", fill:"#2c4d66", opacity:0.55 }, root);
+
+  const head = svgEl("g", { transform:"rotate(" + CH.tilt + " 200 226)" }, root);
+  /* back hair, behind the balloon */
+  if (CH.hair === "bob" || CH.hair === "long"){
+    const ext = CH.hair === "bob" ? 10 : 66;
+    svgEl("path", { d:"M " + (cx - wL - 12) + " " + (cy - ry * 0.18) + " C " + (cx - wL - 15) + " " + (topY - 14) + ", " + (cx + wR + 15) + " " + (topY - 14) + ", " + (cx + wR + 12) + " " + (cy - ry * 0.18) +
+      " L " + (cx + wR + 12) + " " + (chinY + ext) + " L " + (cx - wL - 12) + " " + (chinY + ext) + " Z", fill: CH.hairColor, stroke: ink, "stroke-width":2.5 }, head);
+  }
+  /* ears — between eye-line level and nose level */
+  [[-1, wL], [1, wR]].forEach(([s, w]) => {
+    const shrink = 1 - 0.35 * Math.max(0, t * s);
+    svgEl("ellipse", { cx: cx + s * w * 0.99, cy: earY, rx: 10 * shrink + 2, ry: 16 * shrink + 3, fill: skin, stroke: ink, "stroke-width":2.5 }, head);
+  });
+  /* the balloon itself */
+  const outline = "M " + topX + " " + topY +
+    " C " + (topX + foreWR * 0.95) + " " + (topY + ry * 0.07) + ", " + (cx + wR) + " " + (cy - ry * 0.36) + ", " + (cx + wR) + " " + cheekY +
+    " C " + (cx + wR) + " " + (cy + ry * 0.46) + ", " + (cx + jawWR * 1.03) + " " + (cy + ry * 0.62) + ", " + (cx + jawWR * 0.96) + " " + (chinY - ry * 0.15) +
+    " C " + (cx + jawWR * 0.72) + " " + (chinY + chinPad) + ", " + (chinX + jawWL * 0.48) + " " + (chinY + chinPad) + ", " + chinX + " " + chinY +
+    " C " + (chinX - jawWL * 0.48) + " " + (chinY + chinPad) + ", " + (cx - jawWL * 0.72) + " " + (chinY + chinPad) + ", " + (cx - jawWL * 0.96) + " " + (chinY - ry * 0.15) +
+    " C " + (cx - jawWL * 1.03) + " " + (cy + ry * 0.62) + ", " + (cx - wL) + " " + (cy + ry * 0.46) + ", " + (cx - wL) + " " + cheekY +
+    " C " + (cx - wL) + " " + (cy - ry * 0.36) + ", " + (topX - foreWL * 0.95) + " " + (topY + ry * 0.07) + ", " + topX + " " + topY + " Z";
+  svgEl("path", { d: outline, fill: "url(#cSkin)", stroke: ink, "stroke-width":3.2, "stroke-linejoin":"round" }, head);
+  const cClip = svgEl("clipPath", { id:"cClip" }, defs);
+  svgEl("path", { d: outline }, cClip);
+  const csh = svgEl("g", { "clip-path":"url(#cClip)" }, head);
+  svgEl("ellipse", { cx: cx + rx*0.95, cy: cy + ry*0.55, rx: rx*0.85, ry: ry*0.95, fill: shade(skin, 0.80), opacity:0.38, filter:"url(#cSoft)" }, csh);
+  svgEl("ellipse", { cx: cx - rx*0.45, cy: cy - ry*0.55, rx: rx*0.55, ry: ry*0.5, fill:"#ffffff", opacity:0.20, filter:"url(#cSoft)" }, csh);
+
+  /* hair, sitting on the balloon */
+  const hairC = CH.hairColor;
+  if (CH.hair === "swoop" || CH.hair === "bun" || CH.hair === "bob" || CH.hair === "long"){
+    svgEl("path", { d:"M " + (cx - wL - 3) + " " + (cy - ry * 0.30) +
+      " C " + (cx - wL - 5) + " " + (topY - ry * 0.05) + ", " + (topX + foreWR) + " " + (topY - ry * 0.08) + ", " + (cx + wR + 3) + " " + (cy - ry * 0.30) +
+      " C " + (cx + wR * 0.35) + " " + (cy - ry * 0.52) + ", " + (topX - wL * 0.15) + " " + (cy - ry * (CH.hair === "swoop" ? 0.40 : 0.50)) + ", " + (cx - wL - 3) + " " + (cy - ry * 0.30) + " Z",
+      fill: hairC, stroke: ink, "stroke-width":2.4, "stroke-linejoin":"round" }, head);
+    if (CH.hair === "bun") svgEl("circle", { cx: topX, cy: topY - 10, r: 15, fill: hairC, stroke: ink, "stroke-width":2.4 }, head);
+  }
+  if (CH.hair !== "none")
+    svgEl("path", { d:"M " + (cx - rx*0.52) + " " + (cy - ry*0.72) + " Q " + (topX - rx*0.05) + " " + (topY - ry*0.16) + " " + (cx + rx*0.38) + " " + (cy - ry*0.80), stroke: shade(hairC, 1.7), "stroke-width":4.5, fill:"none", "stroke-linecap":"round", opacity:0.55 }, head);
+  if (CH.hair === "spiky"){
+    let d = "M " + (cx - rx * 0.99) + " " + cy;
+    for (let i = 0; i < 6; i++){
+      const at = (165 - i * 30) * Math.PI / 180, av = (150 - i * 30) * Math.PI / 180;
+      d += " L " + (cx + Math.cos(at) * rx * 1.12) + " " + (cy - Math.sin(at) * ry * 1.12);
+      d += " L " + (cx + Math.cos(av) * rx * 0.94) + " " + (cy - Math.sin(av) * ry * 0.94);
+    }
+    d += " L " + (cx + wR * 0.75) + " " + (cy - ry * 0.40) + " Q " + topX + " " + (cy - ry * 0.58) + " " + (cx - wL * 0.75) + " " + (cy - ry * 0.40) + " Z";
+    svgEl("path", { d, fill: hairC, stroke: ink, "stroke-width":2.4, "stroke-linejoin":"round" }, head);
+  }
+  if (CH.hair === "curly"){
+    svgEl("path", { d:"M " + (cx - wL * 0.92) + " " + (cy - ry * 0.30) + " Q " + topX + " " + (topY - ry * 0.22) + " " + (cx + wR * 0.92) + " " + (cy - ry * 0.30) + " Q " + topX + " " + (cy - ry * 0.52) + " " + (cx - wL * 0.92) + " " + (cy - ry * 0.30) + " Z", fill: hairC }, head);
+    for (let a = 178; a >= 2; a -= 16){
+      const rad = a * Math.PI / 180;
+      svgEl("circle", { cx: cx + Math.cos(rad) * rx * 0.96, cy: cy - Math.sin(rad) * ry * 0.97, r: 13 + (a % 3) * 2, fill: hairC, stroke: ink, "stroke-width":1.8 }, head);
+    }
+  }
+  /* hats follow the skull's curve */
+  const hatY = topY + ry * 0.06;
+  if (CH.hat === "cap"){
+    svgEl("path", { d:"M " + (cx - rx * 0.62) + " " + hatY + " C " + (cx - rx * 0.60) + " " + (topY - ry * 0.30) + ", " + (cx + rx * 0.60) + " " + (topY - ry * 0.30) + ", " + (cx + rx * 0.62) + " " + hatY + " Z", fill:"#b8452e", stroke: ink, "stroke-width":2.6 }, head);
+    svgEl("ellipse", { cx: cx + (fcx - cx) * 0.3, cy: hatY + 2, rx: rx * 0.78, ry: 9, fill:"#93371f", stroke: ink, "stroke-width":2.4 }, head);
+    svgEl("circle", { cx: topX, cy: topY - ry * 0.26, r: 5, fill:"#93371f", stroke: ink, "stroke-width":2 }, head);
+  }
+  if (CH.hat === "bowler"){
+    svgEl("path", { d:"M " + (cx - rx * 0.52) + " " + hatY + " C " + (cx - rx * 0.55) + " " + (topY - ry * 0.34) + ", " + (cx + rx * 0.55) + " " + (topY - ry * 0.34) + ", " + (cx + rx * 0.52) + " " + hatY + " Z", fill:"#33302c", stroke: ink, "stroke-width":2.6 }, head);
+    svgEl("path", { d:"M " + (cx - rx * 0.55) + " " + (hatY - 9) + " L " + (cx + rx * 0.55) + " " + (hatY - 9) + " L " + (cx + rx * 0.52) + " " + hatY + " L " + (cx - rx * 0.52) + " " + hatY + " Z", fill:"#191713" }, head);
+    svgEl("ellipse", { cx: cx, cy: hatY + 1, rx: rx * 0.86, ry: 8, fill:"#33302c", stroke: ink, "stroke-width":2.4 }, head);
+  }
+  if (CH.hat === "top"){
+    const hw = rx * 0.52;
+    svgEl("path", { d:"M " + (topX - hw * 0.92) + " " + hatY + " L " + (topX - hw * 0.80) + " " + (topY - ry * 0.52) + " L " + (topX + hw * 0.80) + " " + (topY - ry * 0.52) + " L " + (topX + hw * 0.92) + " " + hatY + " Z", fill:"#33302c", stroke: ink, "stroke-width":2.6, "stroke-linejoin":"round" }, head);
+    svgEl("path", { d:"M " + (topX - hw * 0.90) + " " + (hatY - 12) + " L " + (topX + hw * 0.90) + " " + (hatY - 12) + " L " + (topX + hw * 0.92) + " " + hatY + " L " + (topX - hw * 0.92) + " " + hatY + " Z", fill:"#b8452e" }, head);
+    svgEl("ellipse", { cx: cx, cy: hatY + 1, rx: rx * 0.88, ry: 8.5, fill:"#33302c", stroke: ink, "stroke-width":2.4 }, head);
+  }
+
+  /* eyes ride the eye line */
+  [-1, 1].forEach(s => {
+    const ep = eyePos(s);
+    if (E.happy){
+      svgEl("path", { d:"M " + (ep.ex - ep.w) + " " + (ep.ey + 2) + " Q " + ep.ex + " " + (ep.ey - ep.h * 1.5) + " " + (ep.ex + ep.w) + " " + (ep.ey + 2), stroke: ink, "stroke-width":3.4, fill:"none", "stroke-linecap":"round" }, head);
+    } else {
+      svgEl("ellipse", { cx: ep.ex, cy: ep.ey, rx: ep.w, ry: ep.h, fill:"#fdfcf9", stroke: ink, "stroke-width":2.6 }, head);
+      svgEl("circle", { cx: ep.ex + t * ep.w * 0.38, cy: ep.ey + p * ep.h * 0.34, r: Math.max(2.6, ep.w * 0.30), fill: ink }, head);
+      svgEl("circle", { cx: ep.ex + t * ep.w * 0.38 + ep.w*0.10, cy: ep.ey + p * ep.h * 0.34 - ep.w*0.10, r: Math.max(1.1, ep.w * 0.11), fill:"#ffffff" }, head);
+      if (CH.girl) for (let i = 0; i < 3; i++){
+        const lx = ep.ex + s * ep.w * (0.45 + i * 0.22), ly = ep.ey - ep.h * (0.78 - i * 0.12);
+        svgEl("path", { d:"M " + lx + " " + ly + " l " + (s * 4.5) + " -4.5", stroke: ink, "stroke-width":2.2, "stroke-linecap":"round" }, head);
+      }
+    }
+  });
+  /* brows carry the emotion's identity */
+  [-1, 1].forEach(s => {
+    const ep = eyePos(s);
+    const raise = E.browRaise + (s < 0 ? E.browAsym : 0);
+    const browY = ep.ey - ep.h - 11 - raise;
+    const ix = ep.ex - s * (ep.w * 0.72 - E.pinch * 0.3), iy = browY + E.browAngle * 0.30;
+    const ox = ep.ex + s * ep.w * 0.85, oy = browY - E.browAngle * 0.04;
+    svgEl("path", { d:"M " + ix + " " + iy + " Q " + ((ix + ox) / 2) + " " + (browY - 6 - Math.max(0, raise) * 0.3) + " " + ox + " " + oy, stroke: ink, "stroke-width":4, fill:"none", "stroke-linecap":"round" }, head);
+  });
+  /* nose on the center line */
+  const nw = 6 + CH.noseSize * (CH.girl ? 0.11 : 0.17);
+  if (Math.abs(t) > 0.45){
+    const s = Math.sign(t), wSide = s > 0 ? wR : wL;
+    const bx = cx + s * wSide * 0.55, tipX = cx + s * wSide * 1.04, baseBotX = cx + s * wSide * 0.60;
+    svgEl("path", { d:"M " + bx + " " + (noseY - 15) + " Q " + (tipX + s * 7) + " " + (noseY - 2) + " " + baseBotX + " " + (noseY + 8) + " Z", fill: skin }, head);
+    svgEl("path", { d:"M " + bx + " " + (noseY - 15) + " Q " + (tipX + s * 7) + " " + (noseY - 2) + " " + baseBotX + " " + (noseY + 8), stroke: ink, "stroke-width":2.6, fill:"none", "stroke-linecap":"round" }, head);
+  } else {
+    const nx = fcx + t * rx * 0.30;
+    svgEl("path", { d:"M " + (nx - nw * 0.7) + " " + (noseY - 3) + " Q " + (nx + nw * 0.2) + " " + (noseY + 7) + " " + (nx + nw * 0.75) + " " + (noseY - 4), stroke: ink, "stroke-width":2.8, fill:"none", "stroke-linecap":"round" }, head);
+  }
+  /* mouth */
+  const mw = (13 + CH.mouthWidth * 0.38) * (1 - 0.18 * Math.abs(t));
+  const mx = fcx + t * rx * 0.05;
+  const lipC = CH.girl ? "#b0563f" : ink;
+  if (E.mouth === "smile" || E.mouth === "frown"){
+    svgEl("path", { d:"M " + (mx - mw) + " " + mouthY + " Q " + mx + " " + (mouthY + E.mc * 1.5) + " " + (mx + mw) + " " + mouthY, stroke: lipC, "stroke-width":3.2, fill:"none", "stroke-linecap":"round" }, head);
+    if (CH.girl && E.mouth === "smile")
+      svgEl("path", { d:"M " + (mx - mw * 0.4) + " " + (mouthY + E.mc * 1.5 + 3) + " Q " + mx + " " + (mouthY + E.mc * 1.5 + 7) + " " + (mx + mw * 0.4) + " " + (mouthY + E.mc * 1.5 + 3), stroke: lipC, "stroke-width":2, fill:"none", "stroke-linecap":"round", opacity:0.7 }, head);
+  } else if (E.mouth === "grin" || E.mouth === "laugh"){
+    const open = E.mouth === "laugh" ? mw * 1.05 : mw * 0.62;
+    svgEl("path", { d:"M " + (mx - mw) + " " + (mouthY - 3) + " Q " + mx + " " + (mouthY + open + 6) + " " + (mx + mw) + " " + (mouthY - 3) +
+      " Q " + mx + " " + (mouthY - open * 0.22) + " " + (mx - mw) + " " + (mouthY - 3) + " Z", fill:"#71291f", stroke: ink, "stroke-width":2.6 }, head);
+    svgEl("path", { d:"M " + (mx - mw * 0.86) + " " + (mouthY - 3) + " Q " + mx + " " + (mouthY + open * 0.18) + " " + (mx + mw * 0.86) + " " + (mouthY - 3) +
+      " L " + (mx + mw * 0.80) + " " + (mouthY + open * 0.30) + " Q " + mx + " " + (mouthY + open * 0.44) + " " + (mx - mw * 0.80) + " " + (mouthY + open * 0.30) + " Z", fill:"#f8f4e9" }, head);
+    if (E.mouth === "laugh")
+      svgEl("ellipse", { cx: mx, cy: mouthY + open * 0.72, rx: mw * 0.5, ry: open * 0.26, fill:"#d4695e" }, head);
+  } else if (E.mouth === "flat"){
+    svgEl("path", { d:"M " + (mx - mw) + " " + (mouthY + 2) + " Q " + mx + " " + (mouthY - 2) + " " + (mx + mw) + " " + (mouthY + 2), stroke: lipC, "stroke-width":3.2, fill:"none", "stroke-linecap":"round" }, head);
+    svgEl("path", { d:"M " + (mx - mw) + " " + (mouthY + 2) + " l -3 4 M " + (mx + mw) + " " + (mouthY + 2) + " l 3 4", stroke: lipC, "stroke-width":2.6, fill:"none", "stroke-linecap":"round" }, head);
+  } else if (E.mouth === "o"){
+    svgEl("ellipse", { cx: mx, cy: mouthY + 5, rx: mw * 0.34, ry: mw * 0.46, fill:"#71291f", stroke: ink, "stroke-width":2.6 }, head);
+  } else if (E.mouth === "grim"){
+    const gw = mw * 1.05, gh = 13;
+    svgEl("path", { d:"M " + (mx - gw) + " " + (mouthY - gh / 2) + " L " + (mx + gw) + " " + (mouthY - gh / 2) + " L " + (mx + gw) + " " + (mouthY + gh / 2) + " L " + (mx - gw) + " " + (mouthY + gh / 2) + " Z", fill:"#f8f4e9", stroke: ink, "stroke-width":2.6 }, head);
+    svgEl("path", { d:"M " + (mx - gw) + " " + mouthY + " L " + (mx + gw) + " " + mouthY + " M " + (mx - gw * 0.4) + " " + (mouthY - gh / 2) + " L " + (mx - gw * 0.4) + " " + (mouthY + gh / 2) + " M " + (mx + gw * 0.4) + " " + (mouthY - gh / 2) + " L " + (mx + gw * 0.4) + " " + (mouthY + gh / 2), stroke: ink, "stroke-width":1.6, fill:"none" }, head);
+  } else if (E.mouth === "stretched"){
+    svgEl("path", { d:"M " + (mx - mw * 1.12) + " " + mouthY + " Q " + mx + " " + (mouthY + 13) + " " + (mx + mw * 1.12) + " " + mouthY +
+      " Q " + mx + " " + (mouthY - 7) + " " + (mx - mw * 1.12) + " " + mouthY + " Z", fill:"#71291f", stroke: ink, "stroke-width":2.6 }, head);
+    svgEl("path", { d:"M " + (mx - mw * 1.0) + " " + (mouthY - 1) + " Q " + mx + " " + (mouthY + 4) + " " + (mx + mw * 1.0) + " " + (mouthY - 1) + " L " + (mx + mw * 0.94) + " " + (mouthY + 3.4) + " Q " + mx + " " + (mouthY + 7) + " " + (mx - mw * 0.94) + " " + (mouthY + 3.4) + " Z", fill:"#f8f4e9" }, head);
+  }
+  /* construction guides, drawn over the finished head like the course plates */
+  if (CH.guides){
+    const g = svgEl("g", { stroke:"#2f7df6", "stroke-width":2, fill:"none", "stroke-dasharray":"7 5", opacity:0.85 }, head);
+    svgEl("path", { d:"M " + lineL + " " + eyeY + " Q " + fcx + " " + (eyeY + bowC * 2) + " " + lineR + " " + eyeY }, g);
+    svgEl("path", { d:"M " + (topX + t * 10) + " " + (topY + 3) + " C " + (fcx + t * 16) + " " + (cy - ry * 0.45) + ", " + (fcx + t * 12) + " " + (cy + ry * 0.42) + ", " + (chinX + t * 6) + " " + (chinY - 3) }, g);
+  }
+}
+/* comic controls */
+const CHS = {};
+function cSlider(container, key, label, min, max){
+  CHS[key] = sliderRow(container, { id:"c-" + key, label, min, max, step:1, value: CH[key],
+    fmt: v => (v > 0 ? "+" : "") + Math.round(v), oninput: v => { CH[key] = v; renderComic(); } });
+}
+cSlider($("#cViewSliders"), "yaw", "Turn — left / right", -100, 100);
+cSlider($("#cViewSliders"), "pitch", "Nod — looking up / down", -100, 100);
+cSlider($("#cViewSliders"), "tilt", "Tilt — cock the head", -30, 30);
+cSlider($("#cFeatSliders"), "eyeLine", "Eye-line height — the character dial", -40, 40);
+cSlider($("#cFeatSliders"), "eyeSize", "Eye size", 0, 100);
+cSlider($("#cFeatSliders"), "noseSize", "Nose size", 0, 100);
+cSlider($("#cFeatSliders"), "mouthWidth", "Mouth width", 0, 100);
+function syncComicSliders(){ for (const k in CHS) CHS[k].set(CH[k]); }
+Object.keys(CSHAPES).forEach(key => {
+  const b = document.createElement("button"); b.textContent = CSHAPES[key].label; b.dataset.shape = key;
+  if (key === CH.shape) b.classList.add("on");
+  b.addEventListener("click", () => { CH.shape = key; $$("#cShapes button").forEach(x => x.classList.toggle("on", x === b)); renderComic(); });
+  $("#cShapes").appendChild(b);
+});
+Object.keys(CVIEWS).forEach(name => {
+  const b = document.createElement("button"); b.textContent = name; b.dataset.cview = name;
+  $("#cViews").appendChild(b);
+});
+Object.keys(CEXPR).forEach(name => {
+  const b = document.createElement("button"); b.textContent = name; b.dataset.cexpr = name;
+  if (name === CH.expr) b.classList.add("on");
+  $("#cExprs").appendChild(b);
+});
+function applyCView(name){
+  const v = CVIEWS[name]; if (!v) return;
+  CH.yaw = v[0]; CH.pitch = v[1]; CH.tilt = v[2];
+  syncComicSliders(); renderComic();
+}
+function applyCExpression(name){
+  const e = CEXPR[name]; if (!e) return;
+  CH.expr = name; CH.pitch = e.pitch; CH.tilt = e.tilt;
+  $$("#cExprs button").forEach(b => b.classList.toggle("on", b.dataset.cexpr === name));
+  syncComicSliders(); renderComic();
+}
+$$("[data-cview]").forEach(b => b.addEventListener("click", () => applyCView(b.dataset.cview)));
+$$("[data-cexpr]").forEach(b => b.addEventListener("click", () => applyCExpression(b.dataset.cexpr)));
+$$("#cCharSeg button").forEach(b => b.addEventListener("click", () => {
+  CH.girl = b.dataset.char === "girl";
+  $$("#cCharSeg button").forEach(x => x.classList.toggle("on", x === b));
+  renderComic();
+}));
+SKIN_TONES.forEach(tone => {
+  const b = document.createElement("button"); b.style.background = tone; b.title = tone;
+  if (tone === CH.skin) b.classList.add("on");
+  b.setAttribute("aria-label", "Skin tone " + tone);
+  b.addEventListener("click", () => { CH.skin = tone; $$("#cSkin button").forEach(x => x.classList.toggle("on", x === b)); renderComic(); });
+  $("#cSkin").appendChild(b);
+});
+const cHairColorRow = colorRow($("#cHairColorRow"), { id:"cHairColor", label:"Hair colour", value: CH.hairColor, oninput: v => { CH.hairColor = v; renderComic(); } });
+$("#cHairStyle").addEventListener("change", e => { CH.hair = e.target.value; renderComic(); });
+$("#cHat").addEventListener("change", e => { CH.hat = e.target.value; renderComic(); });
+$("#cGuides").addEventListener("change", e => { CH.guides = e.target.checked; renderComic(); });
+function syncComicUI(){
+  $$("#cShapes button").forEach(b => b.classList.toggle("on", b.dataset.shape === CH.shape));
+  $$("#cExprs button").forEach(b => b.classList.toggle("on", b.dataset.cexpr === CH.expr));
+  $$("#cCharSeg button").forEach(b => b.classList.toggle("on", (b.dataset.char === "girl") === CH.girl));
+  $$("#cSkin button").forEach((x, i) => x.classList.toggle("on", SKIN_TONES[i] === CH.skin));
+  $("#cHairStyle").value = CH.hair; $("#cHat").value = CH.hat;
+  $("#cGuides").checked = CH.guides;
+  cHairColorRow.set(CH.hairColor);
+  syncComicSliders(); renderComic();
+}
+$("#cRandom").addEventListener("click", () => {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  CH.shape = pick(Object.keys(CSHAPES));
+  CH.girl = Math.random() < 0.5;
+  CH.hair = CH.girl ? pick(["long", "bob", "curly", "bun", "swoop"]) : pick(["swoop", "spiky", "curly", "bun", "none"]);
+  CH.hat = Math.random() < 0.3 ? pick(["cap", "bowler", "top"]) : "none";
+  CH.skin = pick(SKIN_TONES);
+  CH.eyeLine = Math.round((Math.random() * 2 - 1) * 30);
+  CH.eyeSize = 30 + Math.round(Math.random() * 45);
+  CH.noseSize = 25 + Math.round(Math.random() * 55);
+  CH.mouthWidth = 30 + Math.round(Math.random() * 45);
+  CH.yaw = Math.round((Math.random() * 2 - 1) * 55);
+  applyCExpression(pick(Object.keys(CEXPR)));
+  CH.yaw = Math.round((Math.random() * 2 - 1) * 55);
+  syncComicUI();
+});
+$("#cReset").addEventListener("click", () => { CH = Object.assign({}, CHDEF); syncComicUI(); });
+$("#cDownload").addEventListener("click", () => svgToPng(cSvg, "comic-head.png", 1200, 1410, "#0e0e10"));
+renderComic();
+window.ComicStudio = { applyCExpression, applyCView };
+</script>
+</body>
+</html>

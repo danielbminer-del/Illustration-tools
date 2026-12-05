@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Perspective Grid Builder</title>
+<style>
+:root{--bg:#F3F6FB;--card:#fff;--ink:#0E2142;--mute:#5B6B85;--ln:#D5DEEC;--pri:#2B7FE0;--act:#3C82DC;--navy:#14284B;--cv:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1224;--card:#121E38;--ink:#E6EDF8;--mute:#93A3BF;--ln:#243556;--cv:#0F1A30;--navy:#9DB8E6}}
+:root[data-theme="dark"]{--bg:#0A1224;--card:#121E38;--ink:#E6EDF8;--mute:#93A3BF;--ln:#243556;--cv:#0F1A30;--navy:#9DB8E6}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+.scr{display:none;height:100%;flex-direction:column}.scr.on{display:flex}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:#fff}
+header{padding:18px 16px 6px}h1{margin:0;font-size:22px;letter-spacing:-.3px}header p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.body{flex:1;overflow:auto;padding:8px 16px 24px}h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 0 8px}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.cd{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px;text-align:left;height:auto}
+.cd canvas{width:100%;aspect-ratio:170/116;border-radius:6px;background:var(--cv)}.cd small{color:var(--mute);font-size:11.5px;line-height:1.3}
+.cd .x{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:14px;background:var(--card);border:1px solid var(--ln);text-align:center;line-height:26px}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px}.bar b{flex:1;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs button{flex:1}
+#cvw{flex:1;position:relative;min-height:0;background:var(--cv);border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#cap{position:absolute;left:10px;right:10px;top:10px;background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--mute)}#cap[hidden]{display:none}
+.sh{position:fixed;left:0;right:0;bottom:0;max-height:72%;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px #0003;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .2s;z-index:5}
+.sh.on{transform:none}.hd{display:flex;justify-content:space-between;align-items:center}.lb{margin:12px 0 6px;font-size:12px;color:var(--mute)}
+.rw{display:flex;flex-wrap:wrap;gap:8px}.ch{flex:1;min-width:84px}
+input[type=range]{width:100%;height:36px;accent-color:var(--act)}
+#lm{width:220px;height:220px;border:1px solid var(--ln);border-radius:10px;background:var(--cv);touch-action:none;display:block;margin:6px auto}
+#tt{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}#tt.on{opacity:1}
+</style></head><body>
+<section id="gal" class="scr on"><header><h1>Perspective Grids</h1><p>Pick a starting grid. Each card says what it’s good for.</p></header>
+<div class="body"><div id="mine"></div><h2>Templates</h2><div id="tg" class="gr"></div></div></section>
+
+<section id="ws" class="scr">
+<div class="bar"><button data-a="back">‹ Grids</button><b id="wn"></b><button data-a="save">Save</button></div>
+<div id="cvw"><canvas id="cv"></canvas><div id="cap"></div></div>
+<div class="bar tabs"><button data-a="hub">Grid</button><button data-a="light">Light</button><button data-a="exp">Export</button></div>
+
+<div class="sh" id="sh-hub"><div class="hd"><b>Grid</b><button data-a="close">Done</button></div>
+<p class="lb">Axes (X, Z = side points on the horizon · Y = vertical points)</p>
+<div class="rw"><button class="ch" data-k="c.ax.x">X</button><button class="ch" data-k="c.ax.y">Y</button><button class="ch" data-k="c.ax.z">Z</button><button class="ch" data-k="c.cross">Front plane</button></div>
+<p class="lb">Line density</p><input type="range" data-k="c.dens" min="4" max="72" step="1">
+<p class="lb">Curvature</p><input type="range" data-k="c.curv" min="0" max="1" step=".01">
+<div class="rw"><button class="ch" data-k="c.mode" data-v="fisheye">Fisheye</button><button class="ch" data-k="c.mode" data-v="spherical">Spherical</button><button class="ch" data-k="c.mode" data-v="wide">Wide-angle</button></div>
+<p class="lb">Vanishing points <span id="vpi"></span></p>
+<div class="rw"><button class="ch" data-a="addvp">+ Add</button><button class="ch" data-a="delvp">− Remove</button><button class="ch" data-a="lockvp" id="lkv">Lock selected</button></div>
+<p class="lb">Locks</p><div class="rw"><button class="ch" data-k="c.lockH">Horizon</button><button class="ch" data-k="c.lockAll">All points</button></div></div>
+
+<div class="sh" id="sh-lt"><div class="hd"><b>Lighting</b><button data-a="close">Done</button></div>
+<canvas id="lm"></canvas><p class="lb" style="text-align:center">Tap or drag to place the light. Lines brighten near it and cast a shadow away from it.</p>
+<div class="rw"><button class="ch" data-k="c.light.on">Light on</button></div>
+<p class="lb">Shadow length</p><input type="range" data-k="c.light.ht" min="0" max="2" step=".01">
+<p class="lb">Reach</p><input type="range" data-k="c.light.reach" min=".1" max="1.2" step=".01"></div>
+
+<div class="sh" id="sh-ex"><div class="hd"><b>Export</b><button data-a="close">Done</button></div>
+<p class="lb">Format</p><div class="rw"><button class="ch" data-k="ex.fmt" data-v="svg">SVG (vector)</button><button class="ch" data-k="ex.fmt" data-v="png">PNG (transparent)</button></div>
+<p class="lb">PNG resolution</p><div class="rw"><button class="ch" data-k="ex.sc" data-v="2">2×</button><button class="ch" data-k="ex.sc" data-v="4">4×</button><button class="ch" data-k="ex.sc" data-v="8">8×</button></div>
+<p class="lb">Layers</p><div class="rw"><button class="ch" data-k="ex.hz">Horizon</button><button class="ch" data-k="ex.shade">Light &amp; shadow</button><button class="ch" data-k="ex.grp">SVG: one layer per point</button></div>
+<p style="margin:14px 0 0"><button data-a="doexp" style="width:100%;background:var(--pri);border-color:var(--pri);color:#fff">Export grid</button></p></div>
+</section>
+<div id="tt"></div>
+
+<script>
+const $=s=>document.querySelector(s),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const M={fisheye:{f:(r,R,k)=>r/(1+k*r/R),g:(r,R,k)=>{const d=1-k*r/R;return d>.02?r/d:r*50}},
+spherical:{f:(r,R,k)=>R/k*Math.atan(k*r/R),g:(r,R,k)=>R/k*Math.tan(Math.min(k*r/R,1.5))},
+wide:{f:(r,R,k)=>r/Math.sqrt(1+k*(r/R)**2),g:(r,R,k)=>{const a=1-k*(r/R)**2;return a>.01?r/Math.sqrt(a):r*10}}};
+const T=[
+{n:"1-point",d:"One vanishing point on the horizon: depth lines converge while front faces stay square. Roads, hallways, rooms.",v:[[0,null]],cross:1},
+{n:"1-point, low horizon",d:"A low horizon puts you near the ground: the ground plane looks thin and objects loom.",v:[[160,null]],hy:520,cross:1},
+{n:"2-point",d:"Two points on the horizon: you see a corner instead of a face. Boxes, buildings, furniture.",v:[[-700,null],[700,null]]},
+{n:"2-point, wide",d:"Points far apart soften the angles, like a long lens. Moving them closer feels more dramatic.",v:[[-1500,null],[1500,null]]},
+{n:"3-point, bird’s-eye",d:"A third point far below: you look down on a tall subject and verticals converge downward.",v:[[-800,null],[800,null],[0,1500]],hy:-300},
+{n:"3-point, worm’s-eye",d:"A third point above: you look up and verticals converge toward the sky.",v:[[-800,null],[800,null],[0,-1500]],hy:350},
+{n:"4-point",d:"Two horizon points plus one above and one below: tall interiors and rounded-looking streets.",v:[[-800,null],[800,null],[0,-1400],[0,1400]]},
+{n:"5-point fisheye",d:"A center point plus four around it bends the lines like a fisheye lens.",v:[[0,null],[-800,null],[800,null],[0,-1400],[0,1400]],c:.55},
+{n:"6-point sphere",d:"Four points around the horizon, plus up and down, cover the whole view sphere.",v:[[-900,null],[-300,null],[300,null],[900,null],[0,-1400],[0,1400]],c:.6,m:"spherical",dens:14},
+{n:"Tunnel",d:"Dense rays from one point for tunnels, speed lines and city canyons.",v:[[0,null]],dens:48,hy:0},
+{n:"Wide-angle 2-point",d:"Two points with a gentle barrel curve, like a wide lens on a street corner.",v:[[-800,null],[800,null]],c:.3,m:"wide"},
+{n:"Fisheye 1-point",d:"One point with strong curvature: the grid wraps like a lens bulge.",v:[[0,null]],cross:1,c:.8,dens:16}];
+const mk=t=>({hy:t.hy??-100,vps:t.v.map(p=>({x:p[0],y:p[1]??0,h:p[1]==null,rot:0,lock:false})),curv:t.c||0,mode:t.m||"fisheye",dens:t.dens||20,cross:!!t.cross,ax:{x:1,y:1,z:1},lockH:false,lockAll:false,light:{on:false,x:.28,y:.22,ht:.6,reach:.7}});
+const axisOf=(p,i,c)=>p.h?(c.vps.slice(0,i).filter(q=>q.h).length%2?"z":"x"):"y";
+const KEY="pgb.grids";let G=[];try{G=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
+const S={c:null,v:{s:.2,x:0,y:0},sel:null,name:"",desc:"",gid:null,B:null},R={get c(){return S.c},ex:{fmt:"svg",sc:2,hz:true,shade:false,grp:true}};
+let W=0,H=0;const cv=$("#cv"),g=cv.getContext("2d");
+
+function build(c,w,h,v,o={}){
+ const cx=w/2,cy=h/2,R=Math.hypot(w,h)/2,k=c.curv*3,m=M[c.mode]||M.fisheye;
+ const P=(x,y)=>{let sx=x*v.s+v.x,sy=y*v.s+v.y;if(k>0){const dx=sx-cx,dy=sy-cy,r=Math.hypot(dx,dy)||1e-6,q=m.f(r,R,k)/r;sx=cx+dx*q;sy=cy+dy*q}return[sx,sy]};
+ const U=(sx,sy)=>{if(k>0){const dx=sx-cx,dy=sy-cy,r=Math.hypot(dx,dy)||1e-6,q=m.g(r,R,k)/r;sx=cx+dx*q;sy=cy+dy*q}return[(sx-v.x)/v.s,(sy-v.y)/v.s]};
+ const L=6000,ln=(px,py,dx,dy)=>{if(k<=0)return[P(px-dx*L,py-dy*L),P(px+dx*L,py+dy*L)];const a=[];for(let i=-30;i<=30;i++){const t=Math.sign(i)*(i/30)**2*L;a.push(P(px+dx*t,py+dy*t))}return a};
+ const Ls=[];
+ if(o.horizon!==false)Ls.push({id:"horizon",p:[ln(0,c.hy,1,0)]});
+ c.vps.forEach((p,i)=>{if(!c.ax[axisOf(p,i,c)])return;const y=p.h?c.hy:p.y,a=[];for(let j=0;j<c.dens;j++){const q=(p.rot+j*180/c.dens)*Math.PI/180;a.push(ln(p.x,y,Math.cos(q),Math.sin(q)))}Ls.push({id:"vp"+(i+1),p:a})});
+ if(c.cross){const n=Math.max(4,Math.round(c.dens/2)),sp=1800/n,a=[];for(let x=-sp*Math.ceil(n*1.5);x<=sp*Math.ceil(n*1.5);x+=sp)a.push(ln(x,0,0,1));for(let y=c.hy-Math.ceil(3000/sp)*sp;y<=c.hy+3000;y+=sp)a.push(ln(0,y,1,0));Ls.push({id:"front-plane",p:a})}
+ return{Ls,P,U}}
+
+const lg=(c,w,h)=>({lx:c.light.x*w,ly:c.light.y*h,Rr:Math.max(60,c.light.reach*Math.hypot(w,h)),sx:(w/2-c.light.x*w)*c.light.ht*.12,sy:(h/2-c.light.y*h)*c.light.ht*.12});
+function paint(x,B,c,w,h,o){
+ x.clearRect(0,0,w,h);if(o.bg){x.fillStyle=o.bg;x.fillRect(0,0,w,h)}
+ const sh=c.light.on&&o.shade!==false,{lx,ly,Rr,sx,sy}=lg(c,w,h);
+ if(sh&&o.glow!==false){const q=x.createRadialGradient(lx,ly,0,lx,ly,Rr);q.addColorStop(0,"rgba(255,206,110,.5)");q.addColorStop(1,"rgba(255,206,110,0)");x.fillStyle=q;x.fillRect(0,0,w,h)}
+ const st=(l,s,lw)=>{x.beginPath();l.p.forEach(p=>{x.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)x.lineTo(p[i][0],p[i][1])});x.strokeStyle=s;x.lineWidth=lw;x.stroke()};
+ let col="#2B7FE0";if(sh){col=x.createRadialGradient(lx,ly,0,lx,ly,Rr);col.addColorStop(0,"rgba(43,127,224,1)");col.addColorStop(1,"rgba(43,127,224,.2)");x.save();x.translate(sx,sy);B.Ls.forEach(l=>l.id!="horizon"&&st(l,"rgba(10,25,55,.22)",3));x.restore()}
+ B.Ls.forEach(l=>st(l,l.id=="horizon"?o.navy:col,l.id=="horizon"?2:1))}
+
+function hl(){const c=S.c,B=S.B,a=[],q=B.P((26-S.v.x)/S.v.s,c.hy);a.push({k:"h",x:q[0],y:q[1]});
+ c.vps.forEach((p,i)=>{const z=B.P(p.x,p.h?c.hy:p.y);a.push({k:"v",i,x:z[0],y:z[1]})});if(c.light.on)a.push({k:"l",x:c.light.x*W,y:c.light.y*H});return a}
+function draw(){if(!S.c||!W)return;const c=S.c,B=S.B=build(c,W,H,S.v),navy=css("--navy"),card=css("--card");
+ paint(g,B,c,W,H,{bg:css("--cv"),navy});
+ hl().forEach(a=>{g.beginPath();if(a.k=="h"){g.roundRect(a.x-17,a.y-10,34,20,10)}else g.arc(a.x,a.y,a.k=="l"?12:13,0,7);
+  const p=a.k=="v"?c.vps[a.i]:null,sel=a.k=="v"&&S.sel==a.i;g.fillStyle=a.k=="l"?"#FFC857":sel?"#3C82DC":card;g.fill();g.lineWidth=2.5;g.strokeStyle=(p&&(p.lock||c.lockAll))||(a.k=="h"&&c.lockH)?navy:"#3C82DC";g.stroke();
+  g.fillStyle=sel?"#fff":navy;g.font="600 11px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText(a.k=="v"?a.i+1:a.k=="h"?"H":"",a.x,a.y+.5)})}
+let dirty=0;const rq=()=>{if(!dirty){dirty=1;requestAnimationFrame(()=>{dirty=0;draw()})}};
+function fit(){const r=$("#cvw").getBoundingClientRect(),dp=Math.min(3,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*dp;cv.height=H*dp;g.setTransform(dp,0,0,dp,0,0)}
+new ResizeObserver(()=>{if(S.c){fit();rq()}}).observe($("#cvw"));
+
+const ps=new Map();let drag=null,pv=null,moved=0;
+const rot=da=>{(S.sel!=null?[S.c.vps[S.sel]]:S.c.vps).forEach(p=>{if(!p.lock&&!S.c.lockAll)p.rot=((p.rot+da)%180+180)%180})};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const n=[e.offsetX,e.offsetY];ps.set(e.pointerId,n);
+ if(ps.size==1){let b=null,bd=28;hl().forEach(a=>{const d=Math.hypot(a.x-n[0],a.y-n[1]);if(d<bd){bd=d;b=a}});drag=b;moved=0;if(b&&b.k=="v"){S.sel=b.i;upd();rq()}}else{drag=null;pv=null}};
+cv.onpointermove=e=>{if(!ps.has(e.pointerId))return;const o=ps.get(e.pointerId),n=[e.offsetX,e.offsetY];ps.set(e.pointerId,n);const c=S.c;
+ if(ps.size==1){const dx=n[0]-o[0],dy=n[1]-o[1];moved+=Math.abs(dx)+Math.abs(dy);
+  if(!drag){S.v.x+=dx;S.v.y+=dy}
+  else if(drag.k=="l"){c.light.x=Math.min(1,Math.max(0,n[0]/W));c.light.y=Math.min(1,Math.max(0,n[1]/H))}
+  else{const[wx,wy]=S.B.U(n[0],n[1]);if(drag.k=="h"){if(!c.lockH)c.hy=wy}else{const p=c.vps[drag.i];if(!p.lock&&!c.lockAll){p.x=wx;if(!p.h)p.y=wy}}}}
+ else if(ps.size==2){const[a,b]=[...ps.values()],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,an=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  if(pv){const s0=S.v.s,s1=Math.min(.8,Math.max(.03,s0*d/pv.d)),wx=(pv.m[0]-S.v.x)/s0,wy=(pv.m[1]-S.v.y)/s0;S.v.s=s1;S.v.x=m[0]-wx*s1;S.v.y=m[1]-wy*s1;let da=(an-pv.a)*180/Math.PI;if(da>180)da-=360;if(da<-180)da+=360;rot(da)}
+  pv={m,d,a:an}}
+ rq()};
+cv.onpointerup=cv.onpointercancel=e=>{ps.delete(e.pointerId);if(ps.size<2)pv=null;if(!ps.size){if(!drag&&moved<6){S.sel=null;upd();rq()}drag=null}};
+cv.addEventListener("wheel",e=>{e.preventDefault();const s0=S.v.s,s1=Math.min(.8,Math.max(.03,s0*Math.exp(-e.deltaY*.0015))),wx=(e.offsetX-S.v.x)/s0,wy=(e.offsetY-S.v.y)/s0;S.v.s=s1;S.v.x=e.offsetX-wx*s1;S.v.y=e.offsetY-wy*s1;rq()},{passive:false});
+
+const show=id=>{document.querySelectorAll(".scr").forEach(s=>s.classList.toggle("on",s.id==id));sheet()};
+const sheet=id=>document.querySelectorAll(".sh").forEach(s=>s.classList.toggle("on",s.id==id));
+let tm;const toast=t=>{const e=$("#tt");e.textContent=t;e.classList.add("on");clearTimeout(tm);tm=setTimeout(()=>e.classList.remove("on"),1800)};
+const at=p=>{const a=p.split("."),k=a.pop();return[a.reduce((o,x)=>o[x],R),k]},gv=p=>{const[o,k]=at(p);return o[k]},put=(p,v)=>{const[o,k]=at(p);o[k]=v};
+function sync(){document.querySelectorAll("[data-k]").forEach(b=>{const k=b.dataset.k;if(!S.c&&k[0]=="c")return;const v=gv(k);if(b.type=="range")b.value=v;else b.setAttribute("aria-pressed",b.dataset.v!==undefined?v==b.dataset.v:!!v)})}
+function upd(){const c=S.c;if(!c)return;const p=S.sel!=null?c.vps[S.sel]:null;$("#vpi").textContent="· "+c.vps.length+" total"+(p?" · point "+(S.sel+1)+" selected":" · tap a point to select");$("#lkv").setAttribute("aria-pressed",!!(p&&p.lock))}
+function thumb(cn,c){const w=170,h=116,dp=Math.min(2,devicePixelRatio||1);cn.width=w*dp;cn.height=h*dp;const x=cn.getContext("2d");x.setTransform(dp,0,0,dp,0,0);const t={...c,dens:Math.max(6,Math.round(c.dens*.6)),light:{...c.light,on:false}};paint(x,build(t,w,h,{s:w/1800,x:w/2,y:h/2}),t,w,h,{bg:css("--cv"),navy:css("--navy")})}
+function card(c,n,d,fn,del){const e=document.createElement("button");e.className="cd";const k=document.createElement("canvas"),b=document.createElement("b"),s=document.createElement("small");b.textContent=n;s.textContent=d;e.append(k,b,s);e.onclick=fn;if(del){const x=document.createElement("span");x.className="x";x.textContent="×";x.onclick=ev=>{ev.stopPropagation();del()};e.append(x)}thumb(k,c);return e}
+function gal(){const tg=$("#tg"),mi=$("#mine");tg.innerHTML=mi.innerHTML="";T.forEach(t=>tg.append(card(mk(t),t.n,t.d,()=>openWs(mk(t),t.n,t.d))));
+ if(G.length){const h=document.createElement("h2"),gr=document.createElement("div");h.textContent="My grids";gr.className="gr";G.forEach(x=>gr.append(card(x.c,x.name,new Date(x.ts).toLocaleDateString(),()=>openWs(x.c,x.name,"Your saved grid.",x.id),()=>{G=G.filter(y=>y.id!=x.id);persist();gal()})));mi.append(h,gr)}}
+function openWs(c,name,desc,gid){S.c=JSON.parse(JSON.stringify(c));S.name=name;S.desc=desc;S.gid=gid||null;S.sel=null;$("#wn").textContent=name;show("ws");fit();S.v={s:W/1800,x:W/2,y:H/2};const cp=$("#cap");cp.hidden=false;cp.textContent=desc+" Drag points · pinch to zoom · twist to rotate.";cp.onclick=()=>cp.hidden=true;sync();upd();rq()}
+function lm(){const z=$("#lm"),n=220,dp=Math.min(2,devicePixelRatio||1);z.width=z.height=n*dp;const x=z.getContext("2d");x.setTransform(dp,0,0,dp,0,0);paint(x,build(S.c,n,n,{s:n/1800,x:n/2,y:n/2}),S.c,n,n,{bg:css("--cv"),navy:css("--navy")});const l=S.c.light;x.beginPath();x.arc(l.x*n,l.y*n,9,0,7);x.fillStyle="#FFC857";x.fill();x.strokeStyle="#3C82DC";x.lineWidth=2;x.stroke()}
+const lz=$("#lm");let ld=0;const lpos=e=>{const r=lz.getBoundingClientRect(),l=S.c.light;l.x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));l.y=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));l.on=true;sync();lm();rq()};
+lz.onpointerdown=e=>{ld=1;lz.setPointerCapture(e.pointerId);lpos(e)};lz.onpointermove=e=>ld&&lpos(e);lz.onpointerup=()=>ld=0;
+
+async function doexp(){const ex=R.ex,c=S.c,w=W,h=H,B=build(c,w,h,S.v,{horizon:ex.hz}),sh=c.light.on&&ex.shade;let data,name;
+ if(ex.fmt=="svg"){const f=n=>Math.round(n*10)/10,d=p=>"M"+p.map(q=>f(q[0])+" "+f(q[1])).join("L"),{lx,ly,Rr,sx,sy}=lg(c,w,h),
+  gp=(id,ps,s,lw)=>`<g id="${id}" fill="none" stroke="${s}" stroke-width="${lw}">${ps.map(p=>`<path d="${d(p)}"/>`).join("")}</g>`,
+  grid=B.Ls.filter(l=>l.id!="horizon"),hz=B.Ls.find(l=>l.id=="horizon"),s=sh?"url(#lt)":"#2B7FE0";
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(w)} ${f(h)}" width="${f(w)}" height="${f(h)}">`;
+  if(sh)o+=`<defs><radialGradient id="lt" gradientUnits="userSpaceOnUse" cx="${f(lx)}" cy="${f(ly)}" r="${f(Rr)}"><stop offset="0" stop-color="#2B7FE0"/><stop offset="1" stop-color="#2B7FE0" stop-opacity=".2"/></radialGradient></defs><g id="shadow" transform="translate(${f(sx)} ${f(sy)})">${gp("shadow-lines",grid.flatMap(l=>l.p),"rgba(10,25,55,.22)",3)}</g>`;
+  if(ex.grp)grid.forEach(l=>o+=gp(l.id,l.p,s,1));else o+=gp("grid",grid.flatMap(l=>l.p),s,1);
+  if(hz)o+=gp("horizon",hz.p,"#14284B",1.5);data=o+"</svg>";name="perspective-grid.svg"}
+ else{const sc=ex.sc,k=document.createElement("canvas");k.width=Math.round(w*sc);k.height=Math.round(h*sc);const x=k.getContext("2d");x.setTransform(sc,0,0,sc,0,0);paint(x,B,c,w,h,{navy:"#14284B",shade:ex.shade,glow:false});data=await new Promise(r=>k.toBlob(r,"image/png"));name="perspective-grid.png"}
+ try{const d=await claude.use("downloads");if(!d)throw 0;await d.save({filename:name,data});toast("Exported")}
+ catch(e){if(e&&e.code=="declined")return;const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:"image/svg+xml"})),a=document.createElement("a");a.href=u;a.download=name;a.click();toast("Export started")}}
+
+const A={back(){S.c=null;show("gal");gal()},hub(){sheet("sh-hub");sync();upd()},light(){sheet("sh-lt");sync();lm()},exp(){sheet("sh-ex");sync()},close(){sheet()},doexp,
+ save(){const cp=JSON.parse(JSON.stringify(S.c)),i=G.findIndex(x=>x.id==S.gid);if(i>=0)G[i]={...G[i],ts:Date.now(),c:cp};else{S.gid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);G.unshift({id:S.gid,ts:Date.now(),name:S.name,c:cp})}persist();toast("Saved to My Grids")},
+ addvp(){const c=S.c,n=c.vps.length;if(n>=8)return toast("8 points is the maximum");c.vps.push({x:(n%2?1:-1)*(400+n*80),y:0,h:true,rot:0,lock:false});S.sel=n;upd()},
+ delvp(){const c=S.c;if(c.vps.length<2)return toast("Keep at least one point");c.vps.splice(S.sel!=null?S.sel:c.vps.length-1,1);S.sel=null;upd()},
+ lockvp(){const p=S.c.vps[S.sel];if(p)p.lock=!p.lock;upd()}};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b){A[b.dataset.a]&&A[b.dataset.a]();rq();return}
+ const k=e.target.closest("button[data-k]");if(k){const v=k.dataset.v;put(k.dataset.k,v!==undefined?(isNaN(v)?v:+v):!gv(k.dataset.k));sync();rq();if(k.dataset.k[0]=="c"&&$("#sh-lt").classList.contains("on"))lm()}});
+document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&e.target.type=="range"){put(k,+e.target.value);rq();if($("#sh-lt").classList.contains("on"))lm()}});
+gal();
+</script></body></html>
